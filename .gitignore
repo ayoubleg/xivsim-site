@@ -1,0 +1,9 @@
+# Written by build.py from the packs (regenerated before serving)
+/data/
+
+# Local environment (paths), see .env.example
+/.env
+
+# Python bytecode
+__pycache__/
+*.pyc

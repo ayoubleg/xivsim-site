@@ -1,0 +1,48 @@
+// Page texts of the strat viewer (English base, French, German and Japanese beside it; the game's own names are the
+// official ones of the game sheets, see the strats pages' game_names).
+export const UI = {
+  en: {
+    'sv.title': 'Strats', 'sv.fight': 'Fight', 'sv.strat': 'Strat', 'sv.phase': 'Phase', 'sv.role': 'My role', 'sv.all': 'All', 'sv.mechs': 'Mechanics of the phase',
+    'sv.what': 'What to do', 'sv.why': 'Why', 'sv.mine': 'Your task', 'sv.everyone': 'Who does what', 'sv.zones': 'On the floor', 'sv.debuffs': 'Debuffs and markers',
+    'sv.arena': 'Top-down view of the arena, north up', 'sv.practice': 'Practise in the sim', 'sv.source': 'Source: {src}', 'sv.draws': 'Draws of this run (phase 1)',
+    'sv.moves': 'Dashed arrows: where players came from.', 'sv.down': 'down',
+    'sv.inherit': 'The strat “{sel}” has no description or positions of its own yet: it inherits everything from LPDU, shown below.',
+    'sv.nofight': 'No written strat for this fight yet.', 'sv.soon': 'Strat coming soon','sv.norun': 'The data has no reference run of the bots: run python -I site/build.py with an up to date xivsim-cli.',
+    'sv.broken': 'This step cannot be drawn from the current data: {why}',
+    'sv.cases': 'Every case of the draw', 'sv.drawn': 'The draw decides who stands where: every position is shown and no role is brought forward. The arena is one draw.',
+    'sv.north': 'New relative north', 'sv.north.short': 'New N', 'sv.zoom': 'Zoom on marker {mark}', 'sv.limitcut': 'Limit Cut',
+  },
+  fr: {
+    'sv.title': 'Strats', 'sv.fight': 'Combat', 'sv.strat': 'Strat', 'sv.phase': 'Phase', 'sv.role': 'Mon rôle', 'sv.all': 'Tous', 'sv.mechs': 'Mécaniques de la phase',
+    'sv.what': 'Quoi faire', 'sv.why': 'Pourquoi', 'sv.mine': 'Ta tâche', 'sv.everyone': 'Qui fait quoi', 'sv.zones': 'Au sol', 'sv.debuffs': 'Debuffs et marqueurs',
+    'sv.arena': 'Vue de dessus de l’arène, nord en haut', 'sv.practice': 'S’entraîner dans le sim', 'sv.source': 'Source : {src}', 'sv.draws': 'Tirages de ce run (phase 1)',
+    'sv.moves': 'Flèches pointillées : d’où viennent les joueurs.', 'sv.down': 'à terre',
+    'sv.inherit': 'La strat « {sel} » n’a pas encore de description ni de positions propres : elle hérite de tout depuis LPDU, affichée ci-dessous.',
+    'sv.nofight': 'Pas encore de strat écrite pour ce combat.', 'sv.soon': 'Strat à venir','sv.norun': 'Les données n’ont pas de run de référence des bots : lance python -I site/build.py avec un xivsim-cli à jour.',
+    'sv.broken': 'Cette étape ne peut pas être dessinée avec les données actuelles : {why}',
+    'sv.cases': 'Tous les cas du tirage', 'sv.drawn': 'Le tirage décide qui se place où : toutes les positions sont montrées, sans mise en avant d’un rôle. L’arène montre un tirage.',
+    'sv.north': 'Nouveau nord relatif', 'sv.north.short': 'Nouveau N', 'sv.zoom': 'Zoom sur le repère {mark}', 'sv.limitcut': 'Dépassement de limites',
+  },
+  de: {
+    'sv.title': 'Strats', 'sv.fight': 'Kampf', 'sv.strat': 'Strat', 'sv.phase': 'Phase', 'sv.role': 'Meine Rolle', 'sv.all': 'Alle', 'sv.mechs': 'Mechaniken der Phase',
+    'sv.what': 'Was zu tun ist', 'sv.why': 'Warum', 'sv.mine': 'Deine Aufgabe', 'sv.everyone': 'Wer macht was', 'sv.zones': 'Am Boden', 'sv.debuffs': 'Statuseffekte und Marker',
+    'sv.arena': 'Draufsicht der Arena, Norden oben', 'sv.practice': 'Im Sim üben', 'sv.source': 'Quelle: {src}', 'sv.draws': 'Auslosungen dieses Laufs (Phase 1)',
+    'sv.moves': 'Gestrichelte Pfeile: woher die Spieler kamen.', 'sv.down': 'am Boden',
+    'sv.inherit': 'Die Strat „{sel}“ hat noch keine eigene Beschreibung oder Positionen: Sie übernimmt alles von LPDU, unten gezeigt.',
+    'sv.nofight': 'Noch keine geschriebene Strat für diesen Kampf.', 'sv.soon': 'Strat folgt','sv.norun': 'Die Daten haben keinen Referenzlauf der Bots: python -I site/build.py mit einem aktuellen xivsim-cli ausführen.',
+    'sv.broken': 'Dieser Schritt lässt sich mit den aktuellen Daten nicht zeichnen: {why}',
+    'sv.cases': 'Jeder Fall der Auslosung', 'sv.drawn': 'Die Auslosung entscheidet, wer wo steht: Jede Position wird gezeigt, und keine Rolle wird hervorgehoben. Die Arena zeigt eine Auslosung.',
+    'sv.north': 'Neuer relativer Norden', 'sv.north.short': 'Neu N', 'sv.zoom': 'Zoom auf Marker {mark}', 'sv.limitcut': 'Grenzwertüberschreitung',
+  },
+  ja: {
+    'sv.title': 'ストラテジー', 'sv.fight': '戦闘', 'sv.strat': 'ストラテジー', 'sv.phase': 'フェーズ', 'sv.role': '自分の役割', 'sv.all': 'すべて', 'sv.mechs': 'フェーズのギミック',
+    'sv.what': '何をするか', 'sv.why': '理由', 'sv.mine': 'あなたの担当', 'sv.everyone': '誰が何をするか', 'sv.zones': '床の範囲', 'sv.debuffs': 'デバフとマーカー',
+    'sv.arena': 'アリーナの上面図、北が上', 'sv.practice': 'シミュレーターで練習', 'sv.source': '出典：{src}', 'sv.draws': 'この実行の抽選（フェーズ1）',
+    'sv.moves': '破線の矢印：プレイヤーが来た場所。', 'sv.down': '戦闘不能',
+    'sv.inherit': 'ストラテジー「{sel}」にはまだ独自の説明や位置がないため、下に示すLPDUの内容をすべて引き継ぐ。',
+    'sv.nofight': 'この戦闘のストラテジーはまだ書かれていない。', 'sv.soon': 'ストラテジーは近日公開','sv.norun': 'データにボットの基準実行がない：最新の xivsim-cli で python -I site/build.py を実行すること。',
+    'sv.broken': 'このステップは現在のデータでは描画できない：{why}',
+    'sv.cases': '抽選のすべてのケース', 'sv.drawn': '抽選で誰がどこに立つかが決まる：すべての位置を示し、役割は前に出さない。アリーナは一つの抽選を示す。',
+    'sv.north': '新しい相対的な北', 'sv.north.short': '新N', 'sv.zoom': 'マーカー{mark}を拡大', 'sv.limitcut': 'リミッターカット',
+  },
+};

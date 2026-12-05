@@ -1,0 +1,9 @@
+/* Play page: what to play beside how it looks, one compact launch bar under both. */
+.play { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; }
+.play .pair { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.play .checks { display: grid; gap: 8px; }
+.play label.check { display: flex; align-items: center; gap: 8px; }
+.play .launch { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.play .launch label { min-width: 180px; }
+.play .launch #go { padding-inline: 36px; margin-left: auto; }
+.play .launch .wide { flex-basis: 100%; margin: 0; }

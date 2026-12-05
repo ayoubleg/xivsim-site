@@ -1,0 +1,27 @@
+/* Help page (docs.html): table of contents, sections and tables. Theme tokens of site.css / theme-ffxiv.css only. */
+.doc-toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.doc-section { scroll-margin-top: 12px; min-width: 0; }
+.doc-section h3 { margin-top: 18px; }
+.doc-section p, .doc-section ul, .doc-section ol { max-width: 80ch; }
+.doc-section ul.steps, .doc-section ol.steps { margin-bottom: 10px; }
+#sections { grid-template-columns: minmax(0, 1fr); }
+table.doc td { vertical-align: top; overflow-wrap: anywhere; }
+table.doc td:first-child { overflow-wrap: break-word; }
+table.doc { margin-bottom: 10px; }
+/* the bindings: the same column widths in every section */
+table.doc.keys { table-layout: fixed; }
+table.doc.keys th:nth-child(1) { width: 24%; }
+table.doc.keys th:nth-child(2) { width: auto; }
+table.doc.keys th:nth-child(n+3) { width: 14%; }
+kbd { display: inline-block; font: 600 12.5px/1.5 var(--mono); color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: var(--radius); padding: 0 7px; margin: 0 2px 2px 0; }
+
+/* narrow screens: one block per line of a table, each cell under its column's name */
+@media (max-width: 700px) {
+  table.doc, table.doc tbody, table.doc tr, table.doc td { display: block; width: 100%; }
+  table.doc thead { display: none; }
+  table.doc tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  table.doc td { border: 0; padding: 2px 8px; }
+  table.doc td:not(:first-child)::before { content: attr(data-th) " · "; color: var(--muted); font-size: 12px; }
+  table.doc td:first-child { font-weight: 600; }
+  .doc-section { padding: 13px; }
+}

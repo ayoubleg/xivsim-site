@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>xivsim</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/play.css">
+  <link rel="stylesheet" href="/css/theme-ffxiv.css">
+  <script src="/js/theme.js"></script>
+</head>
+<body>
+  <header class="site"></header>
+  <main>
+    <h1 data-i18n="play.title"></h1>
+    <p class="lead" data-i18n="play.lead"></p>
+    <div id="problem"></div>
+    <div class="play">
+      <section class="panel stack" aria-labelledby="h-fight">
+        <h2 id="h-fight" data-i18n="play.fight"></h2>
+        <div class="pair">
+          <label><span data-i18n="play.fight.pick"></span><select id="fight"></select></label>
+          <label><span data-i18n="play.pack.pick"></span><select id="pack"></select></label>
+        </div>
+        <div>
+          <h3 data-i18n="play.phase"></h3>
+          <div class="seg" id="phase" role="group"></div>
+        </div>
+        <div class="pair">
+          <label><span data-i18n="play.start"></span><select id="start"></select></label>
+          <label><span data-i18n="play.strat"></span><select id="strat"></select></label>
+        </div>
+        <div>
+          <h3 data-i18n="play.role"></h3>
+          <div class="seg" id="role" role="group"></div>
+        </div>
+      </section>
+
+      <section class="panel stack" aria-labelledby="h-settings">
+        <h2 id="h-settings" data-i18n="play.settings"></h2>
+        <div class="pair">
+          <label><span data-i18n="set.theme"></span><select data-set="theme"></select></label>
+          <label><span data-i18n="set.scale"></span><select data-set="scale"></select></label>
+          <label><span data-i18n="set.quality"></span><select data-set="quality"></select></label>
+          <label><span data-i18n="set.decor"></span><select data-set="decor_arena"></select></label>
+          <label><span data-i18n="set.plate"></span><select data-set="plate_role"></select></label>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" data-set="immortal_players"> <span data-i18n="set.immortal"></span></label>
+          <label class="check"><input type="checkbox" data-set="immortal_bots"> <span data-i18n="set.immortalBots"></span></label>
+          <label class="check"><input type="checkbox" data-set="timeline_shown"> <span data-i18n="set.timeline"></span></label>
+          <label class="check"><input type="checkbox" data-set="show_fps"> <span data-i18n="set.fps"></span></label>
+        </div>
+        <p class="small muted" data-i18n="set.help"></p>
+      </section>
+
+      <section class="panel launch" data-i18n-aria="play.launch">
+        <div class="seg" id="mode" role="group">
+          <button type="button" data-mode="solo" data-i18n="play.mode.solo"></button>
+          <button type="button" data-mode="host" data-i18n="play.mode.host"></button>
+          <button type="button" data-mode="join" data-i18n="play.mode.join"></button>
+        </div>
+        <label id="nick-row"><span data-i18n="play.nick"></span><input type="text" id="nick" maxlength="24" autocomplete="nickname"></label>
+        <label id="code-row"><span data-i18n="play.code"></span><input type="text" id="code" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" class="mono"></label>
+        <button type="button" class="primary" id="go"></button>
+        <span class="small muted" id="go-note"></span>
+        <p class="small muted wide" id="mode-help"></p>
+        <p class="small muted wide"><span id="pack-line"></span> <span data-i18n="play.webgpu"></span></p>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/js/play.js"></script>
+</body>
+</html>

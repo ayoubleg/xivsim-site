@@ -1,0 +1,173 @@
+# Rules of the FF Logs analysis for TEA (read by site/build.py into site/data/tea.json, applied by
+# site/public/js/analysis.js). Every rule restates a rule of the pack (the script line that calls `fail(...)` or the
+# action the sim only emits on a failure); nothing here is taken from memory of the fight. Action names come from the
+# game names of the pack (locales/game.<lang>.toml), so a rule carries no text.
+#
+# kinds:
+#   fail_action : this action only exists when the mechanic failed (any occurrence is a failure)
+#   no_hit      : a player damaged by this action failed (it must hit nobody)
+#   targets     : players hit by one use of the action, `min` / `max` (missing = no bound). `alive = true`: the minimum
+#                 is lowered to the number of players alive at that moment.
+#   `also = [ids]` on any action rule: other game ids of the same action (the hit next to the cast), read in real logs.
+#   status_pair : at the cast of `at`, a player holding `need[i]` must hold `hold[i]` (same index)
+
+# FF Logs encounter ids of this fight (worldData.zones, read 2026-12-04: zones 32, 43 and 59 "Ultimates (Legacy)").
+# The pulls of a report with another encounter id are not offered.
+[fflogs]
+encounters = [1050, 1062, 1075]
+
+# Ignored when listing what the clean sim run does not contain: auto-attacks and FF Logs' own pseudo-actions.
+[ignore]
+actions = [500000, 18808, 18809, 18810, 18811, 18812, 19083, 19278]   # "Combined DoTs", the bosses' "attack"
+action_names = ["attack", "Attack", "Combined DoTs"]
+statuses = [43, 44]   # Weakness, Brink of Death: consequences of a death, already listed as deaths
+
+# Game ids seen in real logs that the pack does not use: site/tools/gen_names.py writes their names in the four
+# languages to site/analysis/locales/game.<lang>.toml (without it the page shows the English name FF Logs gives).
+[names]
+actions = [18487, 18511, 18562]       # the hits of Photon, Earth Missile, Divine Retribution
+statuses = [289, 444, 706, 1138]      # Dropsy, Vulnerability Up, Luminous Aetheroplasm, Magic Vulnerability Up
+
+# --- "optimal spot": where the strat's bots stand for the draws of a pull ---
+# site/build.py runs `mech` once per combination of `vary` (choice of the pack = number of options) with the default
+# strat; js/mechanics.js picks the run that matches the pull (draws read in the log, else the closest one) and pairs
+# each player with the bot seat that had the same role in the mechanic (number, status, who was targeted).
+[[bots]]
+view = "limit_cut"          # one run: the whole mechanic turns with the first Hawk Blaster, the page rotates it
+phase = 2
+mech = "limit_cut"
+
+[[bots]]
+view = "stasis"
+phase = 3
+mech = "temporal_stasis"
+vary = { p3_stasis_cc = 2 }
+
+[[bots]]
+view = "inception"
+phase = 3
+mech = "inception"
+vary = { p3_inc_alex = 2, p3_inc_bj = 2, p3_heart_dir = 8 }
+
+[[bots]]
+view = "wormhole"
+phase = 3
+mech = "wormhole"
+vary = { p3_wh_bj = 2, p3_wh_layout = 2 }
+
+[[bots]]
+view = "final_word"
+phase = 4
+mech = "final_word"
+vary = { p4_fw_ordained = 2 }
+
+[[bots]]
+view = "fate_alpha"
+phase = 4
+mech = "fate_calibration_alpha"
+vary = { p4_alpha_ord1 = 2, p4_alpha_ord2 = 2, p4_alpha_safe = 2 }
+
+[[bots]]
+view = "fate_beta"
+phase = 4
+mech = "fate_calibration_beta"
+vary = { p4_beta_mech = 2, p4_beta_jumper = 2, p4_beta_donut = 3, p4_beta_light_arrow = 2 }
+
+[[bots]]
+view = "trines1"
+phase = 4
+mech = "almighty_judgment_1"
+vary = { p4_aj1_order = 6 }
+
+[[bots]]
+view = "trines2"
+phase = 4
+mech = "almighty_judgment_2"
+vary = { p4_aj2_order = 6 }
+
+# --- P1 ---
+[[rule]]
+kind = "targets"
+action = "AID_FLUID_SWING"        # phases/p1: fail "tea-p1-fail-fluid-swing" for every seat hit besides the target
+max = 1
+pack_text = "tea-p1-fail-fluid-swing"
+
+[[rule]]
+kind = "targets"
+action = "AID_FLUID_STRIKE"       # "tea-p1-fail-fluid-strike"
+max = 1
+pack_text = "tea-p1-fail-fluid-strike"
+
+# --- P2 ---
+[[rule]]
+kind = "targets"
+action = "AID_CRASHING_WAVE"      # water_lightning.rhai:92 WATER_MIN..WATER_MAX, "3 to 6 needed"
+min = 3
+max = 6
+pack_text = "tea-p2-fail-water-count"
+
+[[rule]]
+kind = "targets"
+action = "AID_CRASHING_THUNDER"   # water_lightning.rhai:95 LIGHTNING_NEEDED, "exactly 2 needed"
+min = 2
+max = 2
+pack_text = "tea-p2-fail-lightning-count"
+
+[[rule]]
+kind = "fail_action"
+action = "AID_MINE_SHRAPNEL"      # missiles.rhai:104 emitted instead of Hidden Mine when nobody soaks
+pack_text = "tea-p2-fail-mine-not-soaked"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_APOC_RAY_AOE"       # after_gavel.rhai:71 fail for every seat in the cone
+pack_text = "tea-p2-fail-apoc-ray"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_APOC_RAY"
+pack_text = "tea-p2-fail-apoc-ray"
+
+[[rule]]
+kind = "status_pair"              # "tea-p2-fail-gavel": the Nisi held must be the one Judgment asks for
+at = "AID_GAVEL"
+hold = "nisi"                     # ids.toml [status.nisi].ids, alpha beta gamma delta
+need = "judgment"                 # ids.toml [status.judgment].ids, same order
+pack_text = "tea-p2-fail-gavel"
+
+# --- P3 ---
+[[rule]]
+kind = "fail_action"
+action = "AID_EM_BURST"           # "tea-p3-fail-em-burst"
+pack_text = "tea-p3-fail-em-burst"
+
+[[rule]]
+kind = "fail_action"
+action = "AID_CONFESSION"         # "tea-p3-fail-confession-west/east"
+pack_text = "tea-p3-fail-confession-west"
+
+[[rule]]
+kind = "targets"
+action = "AID_INCINERATING_HEAT"  # finale.rhai:37 IH_NEEDED (8), shared by everyone alive
+min = 8
+alive = true
+pack_text = "tea-p3-fail-incinerating-heat"
+
+# --- P4 ---
+[[rule]]
+kind = "fail_action"
+action = "AID_MOTION_FAIL"        # Ordained Motion, failure version (the success one is AID_MOTION_OK)
+[[rule]]
+kind = "fail_action"
+action = "AID_STILL_FAIL"         # Ordained Stillness, failure version
+[[rule]]
+kind = "fail_action"
+action = "AID_DIVINE_RETRIBUTION"
+also = [18562]                    # id of the hit in a real log (read 2026-12-04),the pack has 18563
+
+[[rule]]
+kind = "targets"
+action = "AID_IG"                 # judgment.rhai:66 fail for every seat outside the stack
+min = 8
+alive = true
+pack_text = "tea-p4-fail-ig"

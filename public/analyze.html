@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>xivsim - log analysis</title>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/theme-ffxiv.css">
+  <script src="/js/theme.js"></script>
+  <style>
+    tr.pick { cursor: pointer; }
+    tr.pick:hover td, tr.pick[aria-selected="true"] td { background: var(--panel-2); }
+    tr[data-bad] td:first-child { box-shadow: inset 3px 0 0 #ff4d4d; }
+    #arena, .p4-arena { width: 100%; aspect-ratio: 1; display: block; }
+    #arena { max-width: 360px; }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px); gap: 16px; align-items: start; }
+    .p4-split { grid-template-columns: minmax(260px, 440px) minmax(0, 1fr); }
+    @media (max-width: 860px) { .split, .p4-split { grid-template-columns: minmax(0, 1fr); } }
+    progress { width: 100%; }
+    .pull-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+    .p4-chips { display: flex; flex-wrap: wrap; gap: 4px 18px; background: var(--panel-2); border-radius: var(--radius); padding: 8px 12px; }
+    .p4-tag { display: inline-block; font-size: 12px; padding: 1px 6px; margin: 1px 0; border-radius: 4px; color: var(--c); border: 1px solid var(--c); }
+    .p4-bots { display: flex; margin-top: 6px; }
+    /* a wide table or a long button must scroll or wrap inside its panel, never widen the page */
+    #result, #p4 { grid-template-columns: minmax(0, 1fr); }
+    #result > *, #p4 > *, .split > * { min-width: 0; }
+    #p4 .seg { flex-wrap: wrap; }
+    #p4 .seg button { white-space: normal; text-align: left; }
+  </style>
+</head>
+<body>
+  <header class="site"></header>
+  <main>
+    <h1 data-i18n="an.title"></h1>
+    <p class="lead" data-i18n="an.lead"></p>
+    <p class="note" id="soon" hidden></p>
+
+    <section class="panel stack" aria-labelledby="h-src">
+      <h2 id="h-src" data-i18n="an.source"></h2>
+      <label><span data-i18n="an.link"></span>
+        <input type="url" id="link" placeholder="https://www.fflogs.com/reports/…#fight=12" autocomplete="off" spellcheck="false"></label>
+      <div id="fight-row" hidden><label for="pull" data-i18n="an.pull"></label>
+        <div class="pull-row"><button type="button" id="prev" data-i18n-aria="an.prev">‹</button><select id="pull"></select><button type="button" id="next" data-i18n-aria="an.next">›</button></div></div>
+      <div class="row">
+        <button type="button" class="primary" id="go" data-i18n="an.go"></button>
+        <button type="button" id="sample" data-i18n="an.sample"></button>
+        <select id="sample-pick" data-i18n-aria="an.sample.pick" hidden></select>
+      </div>
+      <progress id="progress" max="6" value="0" hidden></progress>
+      <p id="status" class="small" role="status"></p>
+      <details id="key-box">
+        <summary data-i18n="an.key"></summary>
+        <div class="stack" style="margin-top:8px">
+          <p class="small" id="key-state"></p>
+          <details id="key-help">
+            <summary data-i18n="an.key.how"></summary>
+            <ol class="steps small" style="margin-top:8px">
+              <li data-i18n="an.key.1"></li>
+              <li><span data-i18n="an.key.2"></span> <a href="https://www.fflogs.com/api/clients/" target="_blank" rel="noopener noreferrer">fflogs.com/api/clients</a></li>
+              <li data-i18n="an.key.3"></li>
+              <li data-i18n="an.key.4"></li>
+              <li data-i18n="an.key.5"></li>
+            </ol>
+            <p class="small muted" style="margin-top:8px"><span data-i18n="an.key.doc"></span> <a href="https://www.archon.gg/ffxiv/articles/help/api-documentation" target="_blank" rel="noopener noreferrer">archon.gg/ffxiv/articles/help/api-documentation</a></p>
+          </details>
+          <label><span data-i18n="an.key.id"></span><input type="text" id="cid" autocomplete="off" spellcheck="false" class="mono"></label>
+          <label><span data-i18n="an.key.secret"></span><input type="password" id="csecret" autocomplete="off" spellcheck="false" class="mono"></label>
+          <label class="row" style="display:flex"><input type="checkbox" id="remember" checked> <span data-i18n="an.key.remember"></span></label>
+          <div class="row">
+            <button type="button" id="key-save" data-i18n="an.key.save"></button>
+            <button type="button" id="key-forget" data-i18n="an.key.forget"></button>
+          </div>
+          <p id="key-msg" class="small" role="status"></p>
+          <p class="note" data-i18n="an.key.where"></p>
+          <p class="note" data-i18n="an.limits"></p>
+        </div>
+      </details>
+    </section>
+
+    <div id="result" hidden style="margin-top:16px" class="stack">
+      <div class="row"><h2 id="h-sum"></h2></div>
+      <p class="note warn" id="sample-note" hidden></p>
+      <section class="panel stack" id="p4"></section>
+      <section class="panel stack">
+        <details id="others">
+          <summary><b id="h-find"></b></summary>
+          <div class="split" style="margin-top:10px">
+            <div class="table-wrap"><table id="findings"></table></div>
+            <div>
+              <svg id="arena" viewBox="76 76 48 48" role="img" data-i18n-aria="an.arena.label"></svg>
+              <p class="small muted" id="arena-note"></p>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/js/analyze.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+/* xivsim site: one stylesheet, in the sim's "strike" theme. Colours, fonts and shapes are the tokens of
+   crates/app/src/ui/kit/theme.rs (Theme::strike_xiv_dark, Typo::strike); dark only, like that theme.
+   Fonts: copies of the sim's open fonts (SIL OFL, licences next to them in /fonts/). */
+@font-face { font-family: "Barlow"; font-weight: 400 500; font-display: swap; src: url("/fonts/Barlow-Medium.ttf") format("truetype"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("/fonts/Barlow-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Barlow"; font-weight: 700 900; font-display: swap; src: url("/fonts/Barlow-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 400 600; font-display: swap; src: url("/fonts/BarlowCondensed-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700 900; font-display: swap; src: url("/fonts/BarlowCondensed-Bold.ttf") format("truetype"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-display: swap; src: url("/fonts/JetBrainsMono-VF.ttf") format("truetype"); }
+
+:root {
+  color-scheme: dark;
+  --bg: #0d0e11; --bg-glow: #2a2a30; --panel: #1b1d22; --panel-2: #24272e; --panel-3: #30343c; --line: #3a3d45;
+  --text: #f6f2e9; --muted: #c9c2b3; --accent: #f0c45a; --accent-ink: #1a1407; --accent-text: #f6d27e; --head: #f0dca4;
+  --bad: #ff6a57; --warn: #ffcf5c; --good: #62d67f;
+  --tank: #4a7be0; --healer: #52ad42; --dps: #d0473e;
+  --radius: 2px;
+  --cut: 14px;
+  --shadow: rgba(0, 0, 0, .6);
+  --title: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font: 500 15px/1.5 "Barlow", system-ui, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse 90% 60% at 50% 0, var(--bg-glow), transparent 70%) no-repeat; color: var(--text); text-shadow: 1px 1px 0 rgba(0, 0, 0, .55); }
+html { color: var(--text); }
+a { color: var(--accent-text); }
+h1, h2, h3 { font-family: var(--title); font-weight: 700; text-transform: uppercase; color: var(--head); letter-spacing: .03em; line-height: 1.15; }
+h1 { font-size: 40px; font-style: italic; margin: 0 0 6px; }
+h2 { font-size: 22px; font-style: italic; margin: 0 0 10px; }
+h3 { font-size: 15px; margin: 0 0 6px; letter-spacing: .07em; }
+p { margin: 0 0 10px; }
+.lead { color: var(--muted); margin-bottom: 18px; max-width: 70ch; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+code, .mono { font-family: var(--mono); font-size: 12.5px; }
+code { background: var(--panel-2); padding: 1px 5px; border-radius: var(--radius); overflow-wrap: anywhere; }
+
+header.site { display: flex; align-items: center; gap: 18px; padding: 10px 20px; border-bottom: 1px solid rgba(255, 240, 208, .35); background: linear-gradient(#2c2f36, #131418); box-shadow: 0 3px 0 var(--shadow); flex-wrap: wrap; }
+header.site .brand { font: italic 700 24px/1 var(--title); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+header.site nav { display: flex; gap: 6px; flex-wrap: wrap; }
+header.site nav a { padding: 5px 16px; font: italic 700 15px/1.4 var(--title); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); text-decoration: none; border: 1px solid transparent; }
+header.site nav a:hover { color: var(--text); background: var(--panel-3); }
+header.site nav a[aria-current="page"] { color: var(--accent-ink); text-shadow: none; background: linear-gradient(#f6d06a, #d6a032); border-color: #fff3c4; box-shadow: 3px 3px 0 var(--shadow); }
+header.site .grow { flex: 1; }
+.badge { font: 700 12px/1.6 var(--title); letter-spacing: .08em; text-transform: uppercase; color: var(--head); border: 1px solid rgba(240, 196, 90, .35); background: rgba(240, 196, 90, .16); border-radius: var(--radius); padding: 1px 10px; }
+.badge:empty { display: none; }
+.langs { display: flex; border: 1px solid var(--line); }
+.langs button { border: 0; background: transparent; box-shadow: none; color: var(--muted); padding: 4px 9px; min-height: 0; }
+.langs button[aria-pressed="true"] { background: var(--panel-3); color: var(--accent-text); }
+
+main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }
+.grid { display: grid; gap: 18px; }
+.cols-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+/* the 1 px frame is inset shadows: Chrome draws stray lines under a panel that has both a border and a bevelled corner */
+.panel { background: linear-gradient(#26292f, #141519 85%); border-radius: var(--radius); box-shadow: inset 0 1px 0 rgba(255, 240, 208, .55), inset 0 0 0 1px rgba(255, 255, 255, .14), 5px 5px 0 var(--shadow); padding: 17px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.stack { display: grid; gap: 12px; }
+
+label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+input, select, button, textarea { font: inherit; color: var(--text); }
+input[type="text"], input[type="password"], input[type="url"], select, textarea {
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; min-height: 38px; width: 100%; }
+input[type="checkbox"], input[type="radio"], progress { accent-color: var(--accent); }
+button, .button { background: #2d3038; border: 1px solid rgba(255, 255, 255, .28); border-radius: var(--radius); box-shadow: 3px 3px 0 var(--shadow); padding: 7px 16px; min-height: 38px; cursor: pointer; font: italic 700 15px/1.3 var(--title); letter-spacing: .05em; text-transform: uppercase; text-decoration: none; text-shadow: 1px 1px 0 rgba(0, 0, 0, .8); color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+button:hover, .button:hover { background: #3c404a; }
+button:active:not(:disabled), .button:active { transform: translate(3px, 3px); box-shadow: none; }
+button.primary, .button.primary { background: linear-gradient(#f8d673, #d6a032); border-color: #fff3c4; color: var(--accent-ink); text-shadow: none; }
+button.primary:hover, .button.primary:hover { background: #ffe28e; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button[aria-pressed="true"] { background: linear-gradient(#4a4430, #2a261a); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), 3px 3px 0 var(--shadow); }
+.seg button.tank[aria-pressed="true"] { background: var(--panel-3); border-color: var(--tank); box-shadow: inset 0 0 0 2px var(--tank), 3px 3px 0 var(--shadow); }
+.seg button.healer[aria-pressed="true"] { background: var(--panel-3); border-color: var(--healer); box-shadow: inset 0 0 0 2px var(--healer), 3px 3px 0 var(--shadow); }
+.seg button.dps[aria-pressed="true"] { background: var(--panel-3); border-color: var(--dps); box-shadow: inset 0 0 0 2px var(--dps), 3px 3px 0 var(--shadow); }
+
+/* Strike's shapes: panels cut at the top right, slanted buttons and tabs (browsers without corner-shape keep rectangles) */
+@supports (corner-shape: bevel) {
+  .panel { border-top-right-radius: var(--cut); corner-top-right-shape: bevel; }
+  button, .button, header.site nav a { border-radius: 0; border-top-left-radius: 8px 100%; border-bottom-right-radius: 8px 100%; corner-shape: bevel; }
+  .langs button { border-radius: 0; }
+}
+
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--head); font: 700 13px/1.4 var(--title); text-transform: uppercase; letter-spacing: .07em; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.num { font-family: var(--mono); font-size: 12.5px; }
+.table-wrap { overflow-x: auto; }
+
+.error { color: var(--bad); }
+.warn { color: var(--warn); }
+.ok { color: var(--good); }
+.note { border-left: 3px solid var(--accent); background: rgba(240, 196, 90, .07); padding: 6px 12px; color: var(--muted); font-size: 13px; }
+.note.warn { border-color: var(--warn); }
+.tag { display: inline-block; font-size: 12px; border-radius: var(--radius); padding: 0 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.tag.death { border-color: var(--bad); color: var(--bad); }
+.tag.fail { border-color: var(--bad); color: var(--bad); }
+.tag.warn { border-color: var(--warn); color: var(--warn); }
+.tag.info { border-color: var(--line); }
+.role-tank { color: var(--tank); } .role-healer { color: var(--healer); } .role-dps { color: var(--dps); }
+ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+details > summary { cursor: pointer; color: var(--muted); }
+[hidden] { display: none !important; }
+
+/* Japanese (html lang="ja", set by the pages): the Latin faces above have no kana or kanji, so the system's Japanese
+   fonts come next, and the italic and wide tracking of the Latin titles are dropped (they only blur the glyphs). */
+:root:lang(ja) { --title: "Barlow Condensed", "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+:root:lang(ja) body, :root:lang(ja) button, :root:lang(ja) input, :root:lang(ja) select, :root:lang(ja) textarea {
+  font-family: "Barlow", "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+:root:lang(ja) h1, :root:lang(ja) h2, :root:lang(ja) h3, :root:lang(ja) header.site nav a, :root:lang(ja) header.site .brand, :root:lang(ja) button {
+  font-style: normal; letter-spacing: .02em; text-transform: none; }
+/* German: the column titles wrap only at their spaces, so every word stays whole (no cut "Größe", no title running over
+   the next column); long file names and labels wrap at their breaks instead of pushing a panel wider than the page */
+:root:lang(de) th { white-space: normal; }
+:root:lang(de) td code, :root:lang(de) label, :root:lang(de) button { overflow-wrap: break-word; }
