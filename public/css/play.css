@@ -1,6 +1,9 @@
 /* Play page: what to play beside how it looks, one compact launch bar under both. */
 /* Scene picture behind the choices (js sets --stage-img when the file exists). */
-.stage { display: grid; gap: 16px; background: var(--stage-img, none) center / cover no-repeat; }
+/* The picture is pinned to the window, not to the box of the choices: it fills the page under the (opaque) site header
+   and keeps its size when the panels change (solo / host / join). */
+.stage { display: grid; gap: 16px; }
+.stage::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--stage-img, none) center / cover no-repeat; pointer-events: none; }
 .stage .mode-panel { max-width: 640px; }
 .play { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; }
 .play .pair { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
