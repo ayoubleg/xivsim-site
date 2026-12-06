@@ -124,7 +124,8 @@ function seg(el, items, current, onPick) {
   for (const b of el.querySelectorAll('button')) b.addEventListener('click', () => onPick(b.dataset.v));
 }
 
-const packsOf = (fightId) => info.packs.filter((p) => p.fight === fightId);
+/** The packs of a fight, the full one (game files) first: it is the default whenever the site has one. */
+const packsOf = (fightId) => info.packs.filter((p) => p.fight === fightId).sort((a, b) => !!a.public - !!b.public);
 /** The pack picked for a fight: the one in the list, else the first (the full one on the private site). */
 function packOf(fightId) {
   return packsOf(fightId).find((p) => p.name === $('pack').value) || packsOf(fightId)[0] || null;
@@ -213,7 +214,7 @@ function renderRole() {
 
 const isPublicSite = () => info?.profile === 'public';
 /** Pack content asked when joining: the public site only has the public one. */
-const joinPack = () => (isPublicSite() ? 'public' : state.joinPack);
+const joinPack = () => (isPublicSite() || !info.packs.some((p) => !p.public) ? 'public' : state.joinPack);
 
 function renderJoinPack() {
   seg($('join-pack'), [{ value: 'full', label: t('play.join.full') }, { value: 'public', label: t('play.join.public') }], joinPack(), (v) => { state.joinPack = v; store('joinpack', v); renderJoinPack(); updateStage(); });

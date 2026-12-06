@@ -87,6 +87,12 @@ Le sim web s'ouvre par `/play/?pack=/files/tea.xpk&lang=&phase=&start=|mech=&str
 ferme cet onglet (`close_tab` de `crates/app/src/shell.rs`, retour à `/` si le navigateur refuse). Pas de `server` : le navigateur prend le relais de l'hôte qui
 sert la page. Il lit le `.xpk` par plages : environ 250 requêtes pour charger P1 de TEA.
 
+`/play/` sans paramètre ouvre l'accueil du sim (le même que l'exécutable sans argument). Le sim demande `/api/site` au
+site qui sert la page et liste un pack par combat : l'archive complète (`public: false`) s'il y en a une, sinon la
+publique (c'est la donnée du manifeste qui décide, pas le nom d'hôte) ; sans réponse, il retombe sur `packs/index.json`.
+À l'accueil, chaque archive n'est lue que par plages (répertoire et fichiers de logique, pas `game/` ni `players/`) ; la
+scène de fond lit ses fichiers à la demande, le reste au lancement. Non mesuré (pas de build wasm release).
+
 La page « Jouer » s'ouvre sur un choix de mode, **Solo / Créer une session / Rejoindre** (Solo par défaut, dernier choix
 dans `localStorage["xivsim.site.mode"]`). Le bloc du combat (combat, pack, phase, départ, strat, siège) n'existe qu'en
 Solo et Créer ; les réglages restent toujours visibles. Créer demande un pseudo (2 à 20 caractères) et ajoute
