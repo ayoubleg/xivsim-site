@@ -1,4 +1,7 @@
 /* Play page: what to play beside how it looks, one compact launch bar under both. */
+/* Scene picture behind the choices (js sets --stage-img when the file exists). */
+.stage { display: grid; gap: 16px; background: var(--stage-img, none) center / cover no-repeat; }
+.stage .mode-panel { max-width: 640px; }
 .play { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; }
 .play .pair { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .play .checks { display: grid; gap: 8px; }

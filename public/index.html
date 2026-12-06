@@ -16,8 +16,17 @@
     <h1 data-i18n="play.title"></h1>
     <p class="lead" data-i18n="play.lead"></p>
     <div id="problem"></div>
+    <div class="stage" id="stage">
+    <section class="panel stack mode-panel" data-i18n-aria="play.session">
+      <div class="seg" id="mode" role="group">
+        <button type="button" data-mode="solo" data-i18n="play.mode.solo"></button>
+        <button type="button" data-mode="host" data-i18n="play.mode.host"></button>
+        <button type="button" data-mode="join" data-i18n="play.mode.join"></button>
+      </div>
+      <p class="small muted wide" id="mode-help"></p>
+    </section>
     <div class="play">
-      <section class="panel stack" aria-labelledby="h-fight">
+      <section class="panel stack" id="fight-panel" aria-labelledby="h-fight">
         <h2 id="h-fight" data-i18n="play.fight"></h2>
         <div class="pair">
           <label><span data-i18n="play.fight.pick"></span><select id="fight"></select></label>
@@ -56,18 +65,17 @@
       </section>
 
       <section class="panel launch" data-i18n-aria="play.launch">
-        <div class="seg" id="mode" role="group">
-          <button type="button" data-mode="solo" data-i18n="play.mode.solo"></button>
-          <button type="button" data-mode="host" data-i18n="play.mode.host"></button>
-          <button type="button" data-mode="join" data-i18n="play.mode.join"></button>
+        <label id="nick-row"><span data-i18n="play.nick"></span><input type="text" id="nick" maxlength="20" autocomplete="nickname"></label>
+        <label id="code-row"><span data-i18n="play.code"></span><input type="text" id="code" autocapitalize="characters" autocomplete="off" spellcheck="false" class="mono"></label>
+        <div id="join-pack-row">
+          <h3 data-i18n="play.join.content"></h3>
+          <div class="seg" id="join-pack" role="group"></div>
         </div>
-        <label id="nick-row"><span data-i18n="play.nick"></span><input type="text" id="nick" maxlength="24" autocomplete="nickname"></label>
-        <label id="code-row"><span data-i18n="play.code"></span><input type="text" id="code" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" class="mono"></label>
         <button type="button" class="primary" id="go"></button>
         <span class="small muted" id="go-note"></span>
-        <p class="small muted wide" id="mode-help"></p>
         <p class="small muted wide"><span id="pack-line"></span> <span data-i18n="play.webgpu"></span></p>
       </section>
+    </div>
     </div>
   </main>
   <script type="module" src="/js/play.js"></script>

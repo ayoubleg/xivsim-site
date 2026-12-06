@@ -18,6 +18,10 @@ export const SECTIONS = [
       ] }],
       ['h3', 'start.first'],
       ['ol', ['start.first.1', 'start.first.2', 'start.first.3', 'start.first.4']],
+      ['h3', 'start.install', 'install'],
+      ['ol', ['start.install.1', 'start.install.2', 'start.install.3']],
+      ['h3', 'start.unix', 'unix'],
+      ['ul', ['start.unix.1', 'start.unix.2', 'start.unix.3', 'start.unix.4']],
       ['h3', 'start.password'],
       ['p', 'start.password.text'],
       ['h3', 'start.lang'],
@@ -103,12 +107,11 @@ export const SECTIONS = [
       ['p', 'pack.why.text'],
       ['h3', 'pack.prepare'],
       ['ol', ['pack.prepare.1', 'pack.prepare.2', 'pack.prepare.3']],
-      ['h3', 'pack.window'],
+      ['h3', 'pack.window', 'extract'],
       ['ul', ['pack.window.1', 'pack.window.2', 'pack.window.3', 'pack.window.4']], // the window numbers its own steps
       ['p', 'pack.window.note'],
       ['h3', 'pack.cli'],
       ['ul', ['pack.cli.1', 'pack.cli.2', 'pack.cli.3', 'pack.cli.4']],
-      ['warn', 'pack.cli.untested'],
       ['h3', 'pack.where'],
       ['p', 'pack.where.text'],
       ['table', { head: ['col.system', 'col.places'], rows: [['=Windows', 'pack.places.windows'], ['=macOS', 'pack.places.mac'], ['=Linux', 'pack.places.linux']] }],
@@ -125,6 +128,9 @@ export const SECTIONS = [
     ],
   },
 ];
+
+/** Ids of the anchors inside sections (docs.html#unix): the third item of an 'h3' block. */
+export const ANCHORS = SECTIONS.flatMap((s) => s.blocks.filter(([k, , id]) => k === 'h3' && id).map(([, , id]) => id));
 
 /** Rows of the fixed keys: [text key of what it does, exported labels or literal key names]. */
 export const FIXED = [

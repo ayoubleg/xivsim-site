@@ -31,31 +31,16 @@
         <div class="table-wrap"><table id="packs"></table></div>
         <p class="note warn" id="private-note" hidden data-i18n="dl.private"></p>
       </section>
-      <section class="panel" id="full" aria-labelledby="h-full" hidden>
-        <h2 id="h-full" data-i18n="dl.how.full"></h2>
-        <ol class="steps">
-          <li data-i18n="dl.how.full.1"></li>
-          <li data-i18n="dl.how.start"></li>
-          <li data-i18n="dl.how.menu"></li>
-        </ol>
+      <section class="panel" aria-labelledby="h-help">
+        <h2 id="h-help" data-i18n="dl.help"></h2>
+        <ul class="steps">
+          <li><a href="/docs.html#first" data-i18n="dl.help.install"></a></li>
+          <li><a href="/docs.html#extract" data-i18n="dl.help.extract"></a></li>
+          <li><a href="/docs.html#unix" data-i18n="dl.help.unix"></a></li>
+        </ul>
       </section>
-      <section class="panel" id="public" aria-labelledby="h-public">
-        <h2 id="h-public" data-i18n="dl.how.public"></h2>
-        <ol class="steps">
-          <li data-i18n="dl.how.public.1"></li>
-          <li data-i18n="dl.how.public.2"></li>
-          <li data-i18n="dl.how.start"></li>
-          <li data-i18n="dl.how.menu"></li>
-        </ol>
-        <h3 data-i18n="dl.unix"></h3>
-        <ol class="steps">
-          <li data-i18n="dl.unix.1"></li>
-          <li><span data-i18n="dl.unix.2"></span> <code>chmod +x xivsim-extract-*</code></li>
-          <li><span data-i18n="dl.unix.3"></span> <code>xattr -d com.apple.quarantine xivsim-extract-macos-*</code></li>
-          <li><span data-i18n="dl.unix.4"></span> <code>./xivsim-extract-linux</code> · <code>./xivsim-extract-macos-arm64</code> · <code>./xivsim-extract-macos-intel</code></li>
-        </ol>
-        <p class="note warn" data-i18n="dl.unix.untested"></p>
-        <h3 data-i18n="dl.extract"></h3>
+      <section class="panel" id="public" aria-labelledby="h-extract">
+        <h2 id="h-extract" data-i18n="dl.extract"></h2>
         <div class="table-wrap"><table id="extractors"></table></div>
         <p class="small muted" data-i18n="dl.extract.help"></p>
       </section>
@@ -72,19 +57,10 @@
         'dl.kind.full': 'Full, with game files', 'dl.kind.public': 'Public, without game files',
         'dl.get': 'Download', 'dl.notbuilt': 'Coming soon', 'dl.sha.wait': 'computing… reload in a moment', 'dl.none': 'No file is served. Check site/site.toml.',
         'dl.private': 'The full packs contain game files. They are for this private site only: do not share or publish them.',
-        'dl.how.full': 'With a full pack',
-        'dl.how.full.1': 'Download the program and the pack of each fight you want, and put them in the same folder.',
-        'dl.how.public': 'With a public pack (your own game files)',
-        'dl.how.public.1': 'Download the program, the public pack and the extractor, and put them in the same folder.',
-        'dl.how.public.2': 'Run xivsim-extract-gui (or xivsim-extract) once: it finds your installation of the game and copies what the packs need next to them. Run it again after downloading a new pack.',
-        'dl.unix': 'Extractor on macOS and Linux (command line)',
-        'dl.unix.1': 'Download the extractor of your system into the folder of the public pack, and open a terminal in that folder.',
-        'dl.unix.2': 'Allow the file to run:',
-        'dl.unix.3': 'On macOS only, remove the download quarantine:',
-        'dl.unix.4': 'Run the one of your system:',
-        'dl.unix.untested': 'The macOS and Linux extractors have never been run: untested. The simulator itself is listed as "Coming soon" for a system until its build exists.',
-        'dl.how.start': 'Double-click xivsim.',
-        'dl.how.menu': 'Pick the fight in the main menu: every pack of the folder is listed there, with solo and group play.',
+        'dl.help': 'Help',
+        'dl.help.install': 'How to install and start the simulator',
+        'dl.help.extract': 'Complete a public pack with the extractor',
+        'dl.help.unix': 'macOS and Linux',
         'dl.extract': 'Resource extractor', 'dl.extract.help': 'It only reads your game folder. What it writes (the "extracted" folder) belongs to Square Enix: do not share it.',
       },
       fr: {
@@ -95,19 +71,10 @@
         'dl.kind.full': 'Complet, avec les fichiers du jeu', 'dl.kind.public': 'Public, sans fichiers du jeu',
         'dl.get': 'Télécharger', 'dl.notbuilt': 'À venir', 'dl.sha.wait': 'calcul en cours… recharge dans un instant', 'dl.none': 'Aucun fichier n\'est servi. Vérifie site/site.toml.',
         'dl.private': 'Les packs complets contiennent des fichiers du jeu. Ils sont réservés à ce site privé : ne les partage pas, ne les publie pas.',
-        'dl.how.full': 'Avec un pack complet',
-        'dl.how.full.1': 'Télécharge le programme et le pack de chaque combat voulu, et mets-les dans le même dossier.',
-        'dl.how.public': 'Avec un pack public (les fichiers de ton jeu)',
-        'dl.how.public.1': 'Télécharge le programme, le pack public et l\'extracteur, et mets-les dans le même dossier.',
-        'dl.how.public.2': 'Lance une fois xivsim-extract-gui (ou xivsim-extract) : il trouve ton installation du jeu et copie à côté des packs ce qu\'il leur faut. Relance-le après avoir téléchargé un nouveau pack.',
-        'dl.unix': 'Extracteur sur macOS et Linux (ligne de commande)',
-        'dl.unix.1': 'Télécharge l\'extracteur de ton système dans le dossier du pack public, et ouvre un terminal dans ce dossier.',
-        'dl.unix.2': 'Autorise le fichier à s\'exécuter :',
-        'dl.unix.3': 'Sur macOS seulement, retire la quarantaine du téléchargement :',
-        'dl.unix.4': 'Lance celui de ton système :',
-        'dl.unix.untested': 'Les extracteurs macOS et Linux n\'ont jamais été exécutés : non testés. Le simulateur lui-même est marqué « À venir » pour un système tant que son build n\'existe pas.',
-        'dl.how.start': 'Double-clique sur xivsim.',
-        'dl.how.menu': 'Choisis le combat dans le menu principal : tous les packs du dossier y sont listés, en solo ou en groupe.',
+        'dl.help': 'Aide',
+        'dl.help.install': 'Comment installer et lancer le simulateur',
+        'dl.help.extract': 'Compléter un pack public avec l\'extracteur',
+        'dl.help.unix': 'macOS et Linux',
         'dl.extract': 'Extracteur de ressources', 'dl.extract.help': 'Il ne fait que lire le dossier du jeu. Ce qu\'il écrit (le dossier « extracted ») appartient à Square Enix : ne le partage pas.',
       },
     });
@@ -120,19 +87,10 @@
         'dl.kind.full': 'Vollständig, mit Spieldateien', 'dl.kind.public': 'Öffentlich, ohne Spieldateien',
         'dl.get': 'Herunterladen', 'dl.notbuilt': 'Folgt', 'dl.sha.wait': 'wird berechnet… in einem Moment neu laden', 'dl.none': 'Es wird keine Datei bereitgestellt. Prüfe site/site.toml.',
         'dl.private': 'Die vollständigen Packs enthalten Spieldateien. Sie sind nur für diese private Website bestimmt: Teile sie nicht und veröffentliche sie nicht.',
-        'dl.how.full': 'Mit einem vollständigen Pack',
-        'dl.how.full.1': 'Lade das Programm und das Pack jedes gewünschten Kampfes herunter und lege beides in denselben Ordner.',
-        'dl.how.public': 'Mit einem öffentlichen Pack (deine eigenen Spieldateien)',
-        'dl.how.public.1': 'Lade das Programm, das öffentliche Pack und den Extraktor herunter und lege sie in denselben Ordner.',
-        'dl.how.public.2': 'Starte xivsim-extract-gui (oder xivsim-extract) einmal: Er findet deine Installation des Spiels und kopiert, was die Packs brauchen, neben sie. Starte ihn nach jedem neu heruntergeladenen Pack erneut.',
-        'dl.unix': 'Extraktor unter macOS und Linux (Kommandozeile)',
-        'dl.unix.1': 'Lade den Extraktor deines Systems in den Ordner des öffentlichen Packs und öffne in diesem Ordner ein Terminal.',
-        'dl.unix.2': 'Erlaube der Datei die Ausführung:',
-        'dl.unix.3': 'Nur unter macOS: die Download-Quarantäne entfernen:',
-        'dl.unix.4': 'Starte den deines Systems:',
-        'dl.unix.untested': 'Die Extraktoren für macOS und Linux wurden nie ausgeführt: ungetestet. Der Simulator selbst ist für ein System als „Folgt“ aufgeführt, solange sein Build fehlt.',
-        'dl.how.start': 'Doppelklicke auf xivsim.',
-        'dl.how.menu': 'Wähle den Kampf im Hauptmenü: Alle Packs des Ordners werden dort aufgelistet, für Solo- und Gruppenspiel.',
+        'dl.help': 'Hilfe',
+        'dl.help.install': 'Den Simulator installieren und starten',
+        'dl.help.extract': 'Ein öffentliches Pack mit dem Extraktor vervollständigen',
+        'dl.help.unix': 'macOS und Linux',
         'dl.extract': 'Ressourcen-Extraktor', 'dl.extract.help': 'Er liest nur den Spielordner. Was er schreibt (der Ordner „extracted“) gehört Square Enix: Teile ihn nicht.',
       },
       ja: {
@@ -143,19 +101,10 @@
         'dl.kind.full': '完全版（ゲームのファイル付き）', 'dl.kind.public': '公開版（ゲームのファイルなし）',
         'dl.get': 'ダウンロード', 'dl.notbuilt': '近日公開', 'dl.sha.wait': '計算中… しばらくしてから再読み込みしてください', 'dl.none': '配信されているファイルがありません。site/site.toml を確認してください。',
         'dl.private': '完全版パックにはゲームのファイルが含まれます。このプライベートサイト専用です。共有したり公開したりしないでください。',
-        'dl.how.full': '完全版パックの場合',
-        'dl.how.full.1': 'プログラムと、遊びたい各戦闘のパックをダウンロードし、同じフォルダに入れてください。',
-        'dl.how.public': '公開版パックの場合（お持ちのゲームのファイルを使用）',
-        'dl.how.public.1': 'プログラム、公開版パック、抽出ツールをダウンロードし、同じフォルダに入れてください。',
-        'dl.how.public.2': 'xivsim-extract-gui（または xivsim-extract）を一度実行してください。ゲームのインストール先を見つけ、パックに必要なものを隣にコピーします。新しいパックをダウンロードしたら、もう一度実行してください。',
-        'dl.unix': 'macOS と Linux の抽出ツール（コマンドライン）',
-        'dl.unix.1': 'お使いのシステム用の抽出ツールを公開版パックのフォルダにダウンロードし、そのフォルダでターミナルを開きます。',
-        'dl.unix.2': 'ファイルに実行を許可します：',
-        'dl.unix.3': 'macOS のみ、ダウンロードの隔離属性を外します：',
-        'dl.unix.4': 'お使いのシステムのものを実行します：',
-        'dl.unix.untested': 'macOS 版と Linux 版の抽出ツールは一度も実行されていません（未テスト）。シミュレーター本体は、そのシステム向けのビルドができるまで「近日公開」と表示されます。',
-        'dl.how.start': 'xivsim をダブルクリックします。',
-        'dl.how.menu': 'メインメニューで戦闘を選んでください。フォルダ内のすべてのパックが、ソロとグループ用に一覧表示されます。',
+        'dl.help': 'ヘルプ',
+        'dl.help.install': 'シミュレーターのインストールと起動',
+        'dl.help.extract': '抽出ツールで公開版パックを補完する',
+        'dl.help.unix': 'macOS と Linux',
         'dl.extract': 'リソース抽出ツール', 'dl.extract.help': 'ゲームのフォルダを読み取るだけです。書き出される「extracted」フォルダは Square Enix のものですので、共有しないでください。',
       },
     });
@@ -163,7 +112,7 @@
     document.title = t('dl.pagetitle');
     header('download');
     const $ = (id) => document.getElementById(id);
-    const date = (s) => new Date(s * 1000).toLocaleDateString(lang(), { year: 'numeric', month: 'short', day: 'numeric' });
+    const date = (s) => (typeof s === 'number' && Number.isFinite(s) && s > 0 ? new Date(s * 1000).toLocaleDateString(lang(), { year: 'numeric', month: 'short', day: 'numeric' }) : '–');
     const sha = (v) => (v ? `<code title="${esc(v)}">${esc(v.slice(0, 16))}…</code>` : `<span class="muted small">${esc(t('dl.sha.wait'))}</span>`);
     const link = (f) => `<a class="button primary" href="${esc(f.url)}?dl=1" download>${esc(t('dl.get'))}</a>`;
     const head = (...cols) => `<thead><tr>${cols.map((c) => `<th${c === 'dl.size' ? ' class="num"' : ''}>${c ? esc(t(c)) : ''}</th>`).join('')}</tr></thead>`;
@@ -179,9 +128,7 @@
         ? head('dl.fight', 'dl.kind', 'dl.file', 'dl.size', 'dl.date', 'dl.sha', '') + '<tbody>' +
           info.packs.map((p) => `<tr><td>${esc(fightName(p.fight))}</td><td>${esc(t(p.public ? 'dl.kind.public' : 'dl.kind.full'))}</td>${files(p)}</tr>`).join('') + '</tbody>'
         : `<tbody><tr><td class="muted">${esc(t('dl.none'))}</td></tr></tbody>`;
-      const full = info.packs.some((p) => !p.public);
-      $('full').hidden = !full;
-      $('private-note').hidden = !full;
+      $('private-note').hidden = !info.packs.some((p) => !p.public);
       $('public').hidden = !info.packs.some((p) => p.public);
     } catch (e) { showError($('problem'), e); }
   </script>

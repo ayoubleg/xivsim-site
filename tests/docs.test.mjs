@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { simRoot } from './lib/simroot.mjs';
 import { TEXTS, contentLang } from '../public/js/docs/texts.js';
-import { SECTIONS, FIXED, textKeys, keyGroups } from '../public/js/docs/layout.js';
+import { SECTIONS, FIXED, ANCHORS, textKeys, keyGroups } from '../public/js/docs/layout.js';
 
 const read = (path) => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const help = JSON.parse(read('../data/help.json'));
@@ -52,7 +52,7 @@ test('the four languages have exactly the same texts of the page (en, fr, de, ja
 });
 
 test('every quoted label, game name and link of the texts resolves', () => {
-  const sections = new Set(SECTIONS.map((s) => s.id));
+  const sections = new Set([...SECTIONS.map((s) => s.id), ...ANCHORS]);
   const pages = new Set(fs.readdirSync(new URL('../public/', import.meta.url)).map((f) => `/${f}`).concat('/'));
   for (const [l, texts] of Object.entries(TEXTS)) {
     for (const [key, s] of Object.entries(texts)) {

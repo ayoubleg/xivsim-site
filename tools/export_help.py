@@ -83,7 +83,11 @@ def parse_table(text):
         if not m:
             raise FormatError(f"{KEYS_RS}:{n}: line of the `acts!` table not understood: {line.strip()}")
         _, ident, label, cat, default, rebind = m.groups()
-        if d := re.fullmatch(r"k\(KeyCode::(\w+)\)", default):
+        if s := re.fullmatch(r"Some\((.+)\)", default):
+            default = s[1]
+        if default == "None":  # no key until the player picks one
+            bind = {"none": True}
+        elif d := re.fullmatch(r"k\(KeyCode::(\w+)\)", default):
             bind = {"code": d[1], "mods": []}
         elif d := re.fullmatch(r"km\(KeyCode::(\w+), ([A-Z |]+)\)", default):
             mods = [x.strip() for x in d[2].split("|")]
@@ -169,6 +173,8 @@ def key_text(bind, lang, layout, names, app):
     """Text of a binding as `Bind::label` writes it, in a language and on a layout (None = QWERTY)."""
     _, overrides, special, literal = names
     t = lambda key: label(app, lang, key, APP_LOCALES)
+    if "none" in bind:
+        return "—"  # no default key: the same dash in every language
     if "mouse" in bind:
         return t(MOUSE_LABELS[bind["mouse"]])
     code = bind["code"]

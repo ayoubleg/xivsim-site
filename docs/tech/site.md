@@ -87,6 +87,16 @@ Le sim web s'ouvre par `/play/?pack=/files/tea.xpk&lang=&phase=&start=|mech=&str
 ferme cet onglet (`close_tab` de `crates/app/src/shell.rs`, retour à `/` si le navigateur refuse). Pas de `server` : le navigateur prend le relais de l'hôte qui
 sert la page. Il lit le `.xpk` par plages : environ 250 requêtes pour charger P1 de TEA.
 
+La page « Jouer » s'ouvre sur un choix de mode, **Solo / Créer une session / Rejoindre** (Solo par défaut, dernier choix
+dans `localStorage["xivsim.site.mode"]`). Le bloc du combat (combat, pack, phase, départ, strat, siège) n'existe qu'en
+Solo et Créer ; les réglages restent toujours visibles. Créer demande un pseudo (2 à 20 caractères) et ajoute
+`host=1&nick=` aux paramètres du Solo. Rejoindre demande pseudo et code (un lien d'invitation collé donne son `join=`) et
+un seul choix, pack complet (privé) ou public (gratuit ; seul choix en profil public) : l'adresse est
+`/play/?join=<code>&nick=<pseudo>&packs=<full|public>&lang=<langue>`, sans combat : la session le dit et le sim
+télécharge la bonne version (`multiplayer.md`). Derrière le bloc, une image optionnelle
+`/data/lobby/<combat>-<full|public>-<room|arena>.jpg` (combat `tea` en Rejoindre, variante `public` seule en profil
+public, `arena` si le réglage « Décor » est sol seul) ; absente, rien ne s'affiche et l'adresse n'est demandée qu'une fois.
+
 La page « Jouer » écrit les réglages du sim (thème d'interface, échelle, qualité, décor, plaques, immortalité, frise,
 FPS) dans `localStorage["xivsim.ui"]`, le même objet que `UiSettings` (`crates/app/src/ui/settings.rs`) ; le thème
 `ffxiv` n'est proposé qu'avec un pack complet. En profil privé les deux packs (complet et public) sont proposés ;

@@ -43,9 +43,9 @@ function keyTables() {
 
 const padName = (b) => (['LS', 'RS', 'DPAD'].includes(b) ? plain(`pad.${b}`) : b);
 
-const block = ([kind, arg]) => {
+const block = ([kind, arg, id]) => {
   switch (kind) {
-    case 'h3': return `<h3>${rich(arg)}</h3>`;
+    case 'h3': return `<h3${id ? ` id="${esc(id)}"` : ''}>${rich(arg)}</h3>`;
     case 'p': return `<p>${rich(arg)}</p>`;
     case 'note': return `<p class="note">${rich(arg)}</p>`;
     case 'warn': return `<p class="note warn">${rich(arg)}</p>`;
