@@ -12,6 +12,12 @@
     main .stack { grid-template-columns: minmax(0, 1fr); }
     main .stack > * { min-width: 0; }
     .steps code { overflow-wrap: anywhere; }
+    .dlrow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .45rem 0; border-top: 1px solid var(--line, rgba(128,128,128,.25)); }
+    .dlrow:first-child { border-top: 0; }
+    .dlrow > .what { flex: 0 0 11rem; min-width: 0; }
+    .dlrow .dl { display: inline-flex; flex-direction: column; align-items: flex-start; gap: .15rem; }
+    .dlrow .dl small { font-size: .72rem; opacity: .7; }
+    .dlrow .btns { display: flex; flex-wrap: wrap; gap: .5rem .75rem; }
   </style>
   <script src="/js/theme.js"></script>
 </head>
@@ -24,25 +30,17 @@
     <div class="stack">
       <section class="panel" aria-labelledby="h-prog">
         <h2 id="h-prog" data-i18n="dl.program"></h2>
-        <div class="table-wrap"><table id="programs"></table></div>
+        <div class="dlrows" id="programs"></div>
       </section>
       <section class="panel" aria-labelledby="h-packs">
         <h2 id="h-packs" data-i18n="dl.packs"></h2>
-        <div class="table-wrap"><table id="packs"></table></div>
+        <div class="dlrows" id="packs"></div>
         <p class="note warn" id="private-note" hidden data-i18n="dl.private"></p>
-      </section>
-      <section class="panel" aria-labelledby="h-help">
-        <h2 id="h-help" data-i18n="dl.help"></h2>
-        <ul class="steps">
-          <li><a href="/docs.html#first" data-i18n="dl.help.install"></a></li>
-          <li><a href="/docs.html#extract" data-i18n="dl.help.extract"></a></li>
-          <li><a href="/docs.html#unix" data-i18n="dl.help.unix"></a></li>
-        </ul>
       </section>
       <section class="panel" id="public" aria-labelledby="h-extract">
         <h2 id="h-extract" data-i18n="dl.extract"></h2>
-        <div class="table-wrap"><table id="extractors"></table></div>
-        <p class="small muted" data-i18n="dl.extract.help"></p>
+        <div class="dlrows" id="extractors"></div>
+        <p class="small muted"><a href="/docs.html#extract" data-i18n="dl.help.extract"></a> · <a href="/docs.html#first" data-i18n="dl.help.install"></a> · <a href="/docs.html#unix" data-i18n="dl.help.unix"></a></p>
       </section>
     </div>
   </main>
@@ -54,7 +52,7 @@
         'dl.lead': 'One program and one pack file per fight. Nothing to install and no command to type.',
         'dl.program': 'Program', 'dl.packs': 'Fight packs',
         'dl.platform': 'Platform', 'dl.file': 'File', 'dl.size': 'Size', 'dl.date': 'Built', 'dl.sha': 'SHA-256', 'dl.fight': 'Fight', 'dl.kind': 'Kind',
-        'dl.kind.full': 'Full, with game files', 'dl.kind.public': 'Public, without game files',
+        'dl.kind.full': 'Full, with game files', 'dl.kind.public': 'Public, without game files', 'dl.kind.audio': 'Sound of the fight (next to the full pack)',
         'dl.get': 'Download', 'dl.notbuilt': 'Coming soon', 'dl.sha.wait': 'computing… reload in a moment', 'dl.none': 'No file is served. Check site/site.toml.',
         'dl.private': 'The full packs contain game files. They are for this private site only: do not share or publish them.',
         'dl.help': 'Help',
@@ -68,7 +66,7 @@
         'dl.lead': 'Un programme et un fichier de pack par combat. Rien à installer, aucune commande à taper.',
         'dl.program': 'Programme', 'dl.packs': 'Packs de combat',
         'dl.platform': 'Plateforme', 'dl.file': 'Fichier', 'dl.size': 'Taille', 'dl.date': 'Construit le', 'dl.sha': 'SHA-256', 'dl.fight': 'Combat', 'dl.kind': 'Type',
-        'dl.kind.full': 'Complet, avec les fichiers du jeu', 'dl.kind.public': 'Public, sans fichiers du jeu',
+        'dl.kind.full': 'Complet, avec les fichiers du jeu', 'dl.kind.public': 'Public, sans fichiers du jeu', 'dl.kind.audio': 'Son du combat (à côté du pack complet)',
         'dl.get': 'Télécharger', 'dl.notbuilt': 'À venir', 'dl.sha.wait': 'calcul en cours… recharge dans un instant', 'dl.none': 'Aucun fichier n\'est servi. Vérifie site/site.toml.',
         'dl.private': 'Les packs complets contiennent des fichiers du jeu. Ils sont réservés à ce site privé : ne les partage pas, ne les publie pas.',
         'dl.help': 'Aide',
@@ -84,7 +82,7 @@
         'dl.lead': 'Ein Programm und eine Pack-Datei pro Kampf. Nichts zu installieren und kein Befehl einzugeben.',
         'dl.program': 'Programm', 'dl.packs': 'Kampf-Packs',
         'dl.platform': 'Plattform', 'dl.file': 'Datei', 'dl.size': 'Größe', 'dl.date': 'Erstellt am', 'dl.sha': 'SHA-256', 'dl.fight': 'Kampf', 'dl.kind': 'Art',
-        'dl.kind.full': 'Vollständig, mit Spieldateien', 'dl.kind.public': 'Öffentlich, ohne Spieldateien',
+        'dl.kind.full': 'Vollständig, mit Spieldateien', 'dl.kind.public': 'Öffentlich, ohne Spieldateien', 'dl.kind.audio': 'Ton des Kampfes (neben das vollständige Paket legen)',
         'dl.get': 'Herunterladen', 'dl.notbuilt': 'Folgt', 'dl.sha.wait': 'wird berechnet… in einem Moment neu laden', 'dl.none': 'Es wird keine Datei bereitgestellt. Prüfe site/site.toml.',
         'dl.private': 'Die vollständigen Packs enthalten Spieldateien. Sie sind nur für diese private Website bestimmt: Teile sie nicht und veröffentliche sie nicht.',
         'dl.help': 'Hilfe',
@@ -98,7 +96,7 @@
         'dl.lead': 'プログラム1つと、戦闘ごとのパックファイル1つです。インストールも、コマンドの入力も必要ありません。',
         'dl.program': 'プログラム', 'dl.packs': '戦闘パック',
         'dl.platform': 'プラットフォーム', 'dl.file': 'ファイル', 'dl.size': 'サイズ', 'dl.date': 'ビルド日', 'dl.sha': 'SHA-256', 'dl.fight': '戦闘', 'dl.kind': '種類',
-        'dl.kind.full': '完全版（ゲームのファイル付き）', 'dl.kind.public': '公開版（ゲームのファイルなし）',
+        'dl.kind.full': '完全版（ゲームのファイル付き）', 'dl.kind.public': '公開版（ゲームのファイルなし）', 'dl.kind.audio': '戦闘の音（完全版パックの隣に置く）',
         'dl.get': 'ダウンロード', 'dl.notbuilt': '近日公開', 'dl.sha.wait': '計算中… しばらくしてから再読み込みしてください', 'dl.none': '配信されているファイルがありません。site/site.toml を確認してください。',
         'dl.private': '完全版パックにはゲームのファイルが含まれます。このプライベートサイト専用です。共有したり公開したりしないでください。',
         'dl.help': 'ヘルプ',
@@ -108,26 +106,39 @@
         'dl.extract': 'リソース抽出ツール', 'dl.extract.help': 'ゲームのフォルダを読み取るだけです。書き出される「extracted」フォルダは Square Enix のものですので、共有しないでください。',
       },
     });
+    addTexts({
+      en: { 'dl.arm': 'ARM', 'dl.intel': 'Intel', 'dl.gui': 'GUI', 'dl.cli': 'CLI', 'dl.bare': 'Barebone', 'dl.game': 'Game files', 'dl.audio': 'Audio pack' },
+      fr: { 'dl.arm': 'ARM', 'dl.intel': 'Intel', 'dl.gui': 'GUI', 'dl.cli': 'CLI', 'dl.bare': 'Barebone', 'dl.game': 'Fichiers du jeu', 'dl.audio': 'Pack audio' },
+      de: { 'dl.arm': 'ARM', 'dl.intel': 'Intel', 'dl.gui': 'GUI', 'dl.cli': 'CLI', 'dl.bare': 'Barebone', 'dl.game': 'Spieldateien', 'dl.audio': 'Audio-Pack' },
+      ja: { 'dl.arm': 'ARM', 'dl.intel': 'Intel', 'dl.gui': 'GUI', 'dl.cli': 'CLI', 'dl.bare': 'ベアボーン', 'dl.game': 'ゲームのファイル', 'dl.audio': 'オーディオパック' },
+    });
     applyTexts();
     document.title = t('dl.pagetitle');
     header('download');
     const $ = (id) => document.getElementById(id);
     const date = (s) => (typeof s === 'number' && Number.isFinite(s) && s > 0 ? new Date(s * 1000).toLocaleDateString(lang(), { year: 'numeric', month: 'short', day: 'numeric' }) : '–');
-    const sha = (v) => (v ? `<code title="${esc(v)}">${esc(v.slice(0, 16))}…</code>` : `<span class="muted small">${esc(t('dl.sha.wait'))}</span>`);
-    const link = (f) => `<a class="button primary" href="${esc(f.url)}?dl=1" download>${esc(t('dl.get'))}</a>`;
-    const head = (...cols) => `<thead><tr>${cols.map((c) => `<th${c === 'dl.size' ? ' class="num"' : ''}>${c ? esc(t(c)) : ''}</th>`).join('')}</tr></thead>`;
-    const files = (f) => `<td class="mono">${esc(f.name)}</td><td class="num">${fmtSize(f.size)}</td><td>${date(f.modified)}</td><td>${sha(f.sha256)}</td><td>${link(f)}</td>`;
-    const programs = (list) => head('dl.platform', 'dl.file', 'dl.size', 'dl.date', 'dl.sha', '') + '<tbody>' +
-      list.map((p) => `<tr><td>${esc(p.label || p.platform)}</td>${p.name ? files(p) : `<td colspan="5" class="muted">${esc(t('dl.notbuilt'))}</td>`}</tr>`).join('') + '</tbody>';
+    // one button per file that really exists (a file that is not built has no button); under it: version, size, date
+    const btn = (f, text) => !f?.name ? '' : `<span class="dl"><a class="button primary" href="${esc(f.url)}?dl=1" download title="${esc(f.name)}">${esc(text)}</a>` +
+      `<small>${f.version ? 'v' + esc(f.version) + ' · ' : ''}${fmtSize(f.size)} · ${date(f.modified)}</small></span>`;
+    const row = (what, buttons) => `<div class="dlrow"><div class="what">${what}</div><div class="btns">${buttons.join('') || `<span class="muted small">${esc(t('dl.notbuilt'))}</span>`}</div></div>`;
+    const pick = (list, platform, test = () => true) => list.find((p) => p.platform === platform && test(p));
+    const arm = (p) => /arm64/.test(p.name || p.label || ''), gui = (p) => /gui/.test(p.name || '');
+    const OS = { windows: 'Windows', linux: 'Linux', macos: 'macOS' };
+    const dlBtn = t('dl.get');
     try {
       const [info, list] = await Promise.all([site(), fights().catch(() => [])]);
       const fightName = (id) => { const names = list.find((f) => f.id === id)?.names; return names?.[lang()] || names?.en || (id || '').toUpperCase(); };
-      $('programs').innerHTML = programs(info.programs.filter((p) => p.role !== 'extract'));
-      $('extractors').innerHTML = programs(info.programs.filter((p) => p.role === 'extract'));
-      $('packs').innerHTML = info.packs.length
-        ? head('dl.fight', 'dl.kind', 'dl.file', 'dl.size', 'dl.date', 'dl.sha', '') + '<tbody>' +
-          info.packs.map((p) => `<tr><td>${esc(fightName(p.fight))}</td><td>${esc(t(p.public ? 'dl.kind.public' : 'dl.kind.full'))}</td>${files(p)}</tr>`).join('') + '</tbody>'
-        : `<tbody><tr><td class="muted">${esc(t('dl.none'))}</td></tr></tbody>`;
+      const sim = info.programs.filter((p) => p.role !== 'extract'), ext = info.programs.filter((p) => p.role === 'extract');
+      $('programs').innerHTML = row(OS.windows, [btn(pick(sim, 'windows'), dlBtn)]) + row(OS.linux, [btn(pick(sim, 'linux'), dlBtn)]) +
+        row(OS.macos, [btn(pick(sim, 'macos', arm), t('dl.arm')), btn(pick(sim, 'macos', (p) => !arm(p)), t('dl.intel'))]);
+      $('extractors').innerHTML = ['windows', 'linux'].map((os) => row(OS[os], [btn(pick(ext, os, gui), t('dl.gui')), btn(pick(ext, os, (p) => !gui(p)), t('dl.cli'))])).join('') +
+        row(OS.macos, [`<b class="small">${esc(t('dl.gui'))}</b>`, btn(pick(ext, 'macos', (p) => gui(p) && arm(p)), t('dl.arm')), btn(pick(ext, 'macos', (p) => gui(p) && !arm(p)), t('dl.intel')),
+          `<b class="small">${esc(t('dl.cli'))}</b>`, btn(pick(ext, 'macos', (p) => !gui(p) && arm(p)), t('dl.arm')), btn(pick(ext, 'macos', (p) => !gui(p) && !arm(p)), t('dl.intel'))]);
+      const fightIds = [...new Set(info.packs.map((p) => p.fight))];
+      $('packs').innerHTML = fightIds.length
+        ? fightIds.map((id) => { const of = info.packs.filter((p) => p.fight === id);
+          return row(esc(fightName(id)), [btn(of.find((p) => p.public), t('dl.bare')), btn(of.find((p) => !p.public && !p.audio), t('dl.game')), btn(of.find((p) => p.audio), t('dl.audio'))]); }).join('')
+        : `<p class="muted">${esc(t('dl.none'))}</p>`;
       $('private-note').hidden = !info.packs.some((p) => !p.public);
       $('public').hidden = !info.packs.some((p) => p.public);
     } catch (e) { showError($('problem'), e); }

@@ -124,8 +124,9 @@ function seg(el, items, current, onPick) {
   for (const b of el.querySelectorAll('button')) b.addEventListener('click', () => onPick(b.dataset.v));
 }
 
-/** The packs of a fight, the full one (game files) first: it is the default whenever the site has one. */
-const packsOf = (fightId) => info.packs.filter((p) => p.fight === fightId).sort((a, b) => !!a.public - !!b.public);
+/** The packs of a fight, the full one (game files) first: it is the default whenever the site has one. Not its audio archive
+ *  (`audio: true`: the sound, read by the simulator beside or after the fight's archive, never a fight to launch). */
+const packsOf = (fightId) => info.packs.filter((p) => p.fight === fightId && !p.audio).sort((a, b) => !!a.public - !!b.public);
 /** The pack picked for a fight: the one in the list, else the first (the full one on the private site). */
 function packOf(fightId) {
   return packsOf(fightId).find((p) => p.name === $('pack').value) || packsOf(fightId)[0] || null;
