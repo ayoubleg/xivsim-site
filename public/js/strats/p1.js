@@ -46,7 +46,7 @@ export default [
       {
         t: 33, from: 26,
         title: T('Nouveau nord et appât des cônes', 'New north and cone baits', 'Neuer Norden und Kegel-Köder', '新しい北と扇形の誘導'),
-        what: T('Repérez le côté sans tornade : c’est le nouveau nord. Le MT, R1 et R2 appâtent les trois tornades en les collant (le MT avec son invulnérabilité). L’OT emmène la Main vers le nord-est relatif. La vague visible puis la vague invisible partent sur les mêmes cônes.', 'Find the side without a tornado: that is the new north. MT, R1 and R2 bait the three tornadoes, hugging them (the MT with his invulnerability). The OT takes the Hand relative north-east. The visible wave then the invisible one fire on the same cones.', 'Finde die Seite ohne Tornado: Das ist der neue Norden. MT, R1 und R2 ködern die drei Tornados, indem sie sich eng an sie heften (der MT mit seiner Unverwundbarkeit). Der OT zieht die Hand relativ nach Nordosten. Die sichtbare und danach die unsichtbare Welle treffen dieselben Kegel.', '竜巻のない側を見つける。そこが新しい北だ。MT・R1・R2は3体の竜巻に密着して誘導する（MTは無敵を使う）。OTは相対的な北東へハンドを引く。見える波と、その後に見えなくなる波は同じ扇形に出る。'),
+        what: T('Repérez le côté sans tornade : c’est le nouveau nord. Le MT, R1 et R2 appâtent les trois tornades en les collant (le MT avec son invulnérabilité). L’OT emmène la Main vers le nord-est relatif. La vague visible puis la vague invisible partent sur les mêmes cônes.', 'Find the side without a tornado: that is the new north. MT, R1 and R2 bait the three tornadoes, hugging them (the MT with his invulnerability). The OT takes the Hand relative north-east. The visible wave then the invisible one fire on the same cones.', 'Finde die Seite ohne Tornado: Das ist der neue Norden. MT, R1 und R2 ködern die drei Tornados, indem sie sich eng an sie heften (der MT mit seiner Unverwundbarkeit). Der OT zieht die Hand relativ nach Nordosten. Die sichtbare und danach die unsichtbare Welle treffen dieselben Kegel.', '竜巻のない側を見つける。そこが新しい北だ。MT・D3・D4は3体の竜巻に密着して誘導する（MTは無敵を使う）。STは相対的な北東へハンドを引く。見える波と、その後に見えなくなる波は同じ扇形に出る。'),
         why: northRule,
         north: (c) => newNorth(c, TORNADOES_A),
         zones: (c) => [...voids(c, TORNADOES_A), ...tornadoCones(c, TORNADOES_A, 32.8, 'bait', waveName)],
@@ -66,7 +66,7 @@ export default [
       {
         t: 38.9, from: 33,
         title: T('Liens et Échappement', 'Tethers and Exhaust', 'Verbindungen und Abgase', '繋がりと汚染蒸気'),
-        what: T('Les poupées apparaissent et se lient à M1, M2, R1, R2, chacun prenant la sienne comme sur le schéma. Échappement explose autour de chaque poupée.', 'The dolls spawn and tether M1, M2, R1, R2, each grabbing theirs as shown. Exhaust bursts around each doll.', 'Die Puppen erscheinen und verbinden sich mit M1, M2, R1, R2; jeder nimmt seine wie auf dem Schema. Abgase explodieren um jede Puppe.', '人形が出現し、M1・M2・R1・R2と繋がる。図のとおり、それぞれが自分の人形を取る。汚染蒸気が各人形の周りで爆発する。'),
+        what: T('Les poupées apparaissent et se lient à M1, M2, R1, R2, chacun prenant la sienne comme sur le schéma. Échappement explose autour de chaque poupée.', 'The dolls spawn and tether M1, M2, R1, R2, each grabbing theirs as shown. Exhaust bursts around each doll.', 'Die Puppen erscheinen und verbinden sich mit M1, M2, R1, R2; jeder nimmt seine wie auf dem Schema. Abgase explodieren um jede Puppe.', '人形が出現し、D1・D2・D3・D4と繋がる。図のとおり、それぞれが自分の人形を取る。汚染蒸気が各人形の周りで爆発する。'),
         why: T('Les mêlées restent posés sur leur poupée : un joueur pris dans deux Échappements est un échec.', 'Melees plant on top of their doll: a player caught in two Exhausts is a failure.', 'Nahkämpfer bleiben direkt auf ihrer Puppe stehen: Ein Spieler, der in zwei Abgasen steht, verursacht einen Fehler.', '近接はそれぞれの人形の真上に留まる。2つの汚染蒸気に巻き込まれたプレイヤーは失敗となる。'),
         zones: (c) => [...DOLLS.map((id) => c.circle(c.n(id).at, 8.8, 'danger', T('Échappement (8,8 y)', 'Exhaust (8.8 y)', 'Abgase (8,8 Yalm)', '汚染蒸気（8.8ヤルム）'))), ...tethers(c)],
         who: [
@@ -102,7 +102,7 @@ export default [
         why: T('Les directions sont prises au début de l’incantation. Deux cônes sur un joueur = double coup d’eau.', 'Directions are locked at the start of the cast. Two cones on one player = double water hit.', 'Die Richtungen werden zu Beginn der Zauberung festgelegt. Zwei Kegel auf einem Spieler = doppelter Wassertreffer.', '向きは詠唱の開始時に確定する。1人に扇形が2つ重なると水の被弾が二重になる。'),
         zones: (c) => proteanAll(c, 66.1),
         who: [
-          ['tanks', T('Appâte au sud : OT sud-ouest, MT sud-est.', 'Bait south: OT south-west, MT south-east.', 'Ködere nach Süden: OT südwestlich, MT südöstlich.', '南を誘導：OTは南西、MTは南東。')],
+          ['tanks', T('Appâte au sud : OT sud-ouest, MT sud-est.', 'Bait south: OT south-west, MT south-east.', 'Ködere nach Süden: OT südwestlich, MT südöstlich.', '南を誘導：STは南西、MTは南東。')],
           ['melee', T('Appâte un cône est ou ouest, près du boss.', 'Bait an east or west cone, near the boss.', 'Ködere einen Kegel im Osten oder Westen, nahe am Boss.', '東か西の扇形を、ボスの近くで誘導する。')],
           [['healers', 'ranged'], T('Appâte les cônes nord.', 'Bait the north cones.', 'Ködere die nördlichen Kegel.', '北の扇形を誘導する。')],
         ],
@@ -161,7 +161,7 @@ export default [
       {
         t: 111.4,
         title: T('2e vague invisible, flaques et cônes des tornades', 'Second invisible wave, puddles and tornado cones', 'Zweite unsichtbare Welle, Lachen und Wirbelwind-Kegel', '2回目の見えない波、水たまりと竜巻の扇形'),
-        what: T('Les distants rentrent appâter la seconde série ; l’OT et les mêlées appâtent les tornades (vague visible une seconde après, invisible deux secondes plus tard sur les mêmes cônes).', 'Ranged go in to bait the second set; the OT and melees bait the tornadoes (visible wave a second later, invisible two seconds after that on the same cones).', 'Die Fernkämpfer kommen zurück, um die zweite Serie zu ködern; der OT und die Nahkämpfer ködern die Tornados (sichtbare Welle eine Sekunde später, unsichtbar zwei Sekunden danach auf denselben Kegeln).', '遠距離は戻って2組目を誘導する。OTと近接は竜巻を誘導する（見える波は1秒後、見えない波はその2秒後に同じ扇形で出る）。'),
+        what: T('Les distants rentrent appâter la seconde série ; l’OT et les mêlées appâtent les tornades (vague visible une seconde après, invisible deux secondes plus tard sur les mêmes cônes).', 'Ranged go in to bait the second set; the OT and melees bait the tornadoes (visible wave a second later, invisible two seconds after that on the same cones).', 'Die Fernkämpfer kommen zurück, um die zweite Serie zu ködern; der OT und die Nahkämpfer ködern die Tornados (sichtbare Welle eine Sekunde später, unsichtbar zwei Sekunden danach auf denselben Kegeln).', '遠距離は戻って2組目を誘導する。STと近接は竜巻を誘導する（見える波は1秒後、見えない波はその2秒後に同じ扇形で出る）。'),
         north: (c) => newNorth(c, TORNADOES_B),
         zones: (c) => [...proteanInvisible(c, 103.3), ...sluice(c, 111.4), ...voids(c, TORNADOES_B), ...tornadoCones(c, TORNADOES_B, 109.3, 'bait', waveName)],
         who: [

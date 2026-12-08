@@ -113,7 +113,7 @@ export default [
       {
         t: 45.4, from: 36,
         title: T('Visée optique : stacks (deux groupes)', 'Optical Sight: stacks (two groups)', 'Visier: Stacks (zwei Gruppen)', '照準：スタック（2グループ）'),
-        what: T('Groupe ouest : MT, H1, M1, R1. Groupe est : OT, H2, M2, R2. R1 et M2 sont les flex : si les deux marqueurs tombent du même côté, on échange. L’ordre stacks / écartement est aléatoire, le second est toujours l’inverse du premier.', 'West group: MT, H1, M1, R1. East group: OT, H2, M2, R2. R1 and M2 flex: if both markers land in one group, swap. Whether stacks or spread come first is random; the second is always the opposite.', 'Westgruppe: MT, H1, M1, R1. Ostgruppe: OT, H2, M2, R2. R1 und M2 sind flexibel: Liegen beide Marker in einer Gruppe, tauschen. Ob Stacks oder Verteilung zuerst kommt, ist zufällig; das zweite ist immer das Gegenteil.', '西グループ：MT、H1、M1、R1。東グループ：OT、H2、M2、R2。R1とM2は流動：両方のマーカーが同じグループに当たったら入れ替える。スタックと散開のどちらが先かはランダムで、2つ目は必ず逆になる。'),
+        what: T('Groupe ouest : MT, H1, M1, R1. Groupe est : OT, H2, M2, R2. R1 et M2 sont les flex : si les deux marqueurs tombent du même côté, on échange. L’ordre stacks / écartement est aléatoire, le second est toujours l’inverse du premier.', 'West group: MT, H1, M1, R1. East group: OT, H2, M2, R2. R1 and M2 flex: if both markers land in one group, swap. Whether stacks or spread come first is random; the second is always the opposite.', 'Westgruppe: MT, H1, M1, R1. Ostgruppe: OT, H2, M2, R2. R1 und M2 sind flexibel: Liegen beide Marker in einer Gruppe, tauschen. Ob Stacks oder Verteilung zuerst kommt, ist zufällig; das zweite ist immer das Gegenteil.', '西グループ：MT、H1、D1、D3。東グループ：ST、H2、D2、D4。D3とD2は流動：両方のマーカーが同じグループに当たったら入れ替える。スタックと散開のどちらが先かはランダムで、2つ目は必ず逆になる。'),
         why: T('4 joueurs au moins par stack ; deux stacks sur un même joueur = mort.', 'At least 4 players per stack; two stacks on one player = death.', 'Mindestens 4 Spieler pro Stack; zwei Stacks auf einem Spieler = Tod.', 'スタックごとに少なくとも4人；1人に2つのスタック＝死亡。'),
         zones: (c) => c.marked('stack', 45).map((r) => c.circle(c.p(r), 6, 'stack', stackName)),
         who: [
@@ -124,7 +124,7 @@ export default [
       {
         t: 51.4,
         title: T('Visée optique : écartement', 'Optical Sight: spread', 'Visier: Verteilung', '照準：散開'),
-        what: T('Places « horloge » à 10 y du centre : MT nord, R2 nord-est, H2 est, M2 sud-est, OT sud, M1 sud-ouest, H1 ouest, R1 nord-ouest.', 'Clock spots 10 y out: MT north, R2 north-east, H2 east, M2 south-east, OT south, M1 south-west, H1 west, R1 north-west.', 'Uhr-Positionen 10 Yalm vom Zentrum: MT Norden, R2 Nordosten, H2 Osten, M2 Südosten, OT Süden, M1 Südwesten, H1 Westen, R1 Nordwesten.', '時計の位置、中央から10ヤルム：MT北、R2北東、H2東、M2南東、OT南、M1南西、H1西、R1北西。'),
+        what: T('Places « horloge » à 10 y du centre : MT nord, R2 nord-est, H2 est, M2 sud-est, OT sud, M1 sud-ouest, H1 ouest, R1 nord-ouest.', 'Clock spots 10 y out: MT north, R2 north-east, H2 east, M2 south-east, OT south, M1 south-west, H1 west, R1 north-west.', 'Uhr-Positionen 10 Yalm vom Zentrum: MT Norden, R2 Nordosten, H2 Osten, M2 Südosten, OT Süden, M1 Südwesten, H1 Westen, R1 Nordwesten.', '時計の位置、中央から10ヤルム：MT北、D4北東、H2東、D2南東、ST南、D1南西、H1西、D3北西。'),
         why: T('Quiconque entre dans la zone d’un autre meurt.', 'Anyone inside another player’s circle dies.', 'Wer in den Kreis eines anderen Spielers gerät, stirbt.', '他のプレイヤーの範囲に入った者は死亡する。'),
         zones: spread,
         who: [

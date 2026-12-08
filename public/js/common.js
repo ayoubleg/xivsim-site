@@ -38,14 +38,14 @@ const COMMON = {
   de: {
     'nav.play': 'Spielen', 'nav.strats': 'Strategien', 'nav.analyze': 'Loganalyse', 'nav.download': 'Herunterladen', 'nav.docs': 'Hilfe',
     'nav.logout': 'Sperren', 'nav.private': 'Private Version', 'nav.public': 'Öffentliche Version', 'nav.theme': 'Design der Website', 'nav.lang': 'Sprache',
-    'role.t1': 'MT', 'role.t2': 'ST', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'M1', 'role.m2': 'M2', 'role.r1': 'R1', 'role.r2': 'R2',
+    'role.t1': 'MT', 'role.t2': 'OT', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'M1', 'role.m2': 'M2', 'role.r1': 'R1', 'role.r2': 'R2',
     'common.loading': 'Wird geladen…', 'common.error': 'Etwas ist schiefgelaufen: ', 'common.nodata': 'Die Daten der Website fehlen. Führe python -I site/build.py aus und lade die Seite neu.',
     'unit.mb': 'MB', 'unit.kb': 'kB',
   },
   ja: {
     'nav.play': 'プレイ', 'nav.strats': '攻略', 'nav.analyze': 'ログ分析', 'nav.download': 'ダウンロード', 'nav.docs': 'ヘルプ',
     'nav.logout': 'ロック', 'nav.private': 'プライベート版', 'nav.public': '公開版', 'nav.theme': 'サイトのテーマ', 'nav.lang': '言語',
-    'role.t1': 'MT', 'role.t2': 'ST', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'M1', 'role.m2': 'M2', 'role.r1': 'R1', 'role.r2': 'R2',
+    'role.t1': 'MT', 'role.t2': 'ST', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'D1', 'role.m2': 'D2', 'role.r1': 'D3', 'role.r2': 'D4',
     'common.loading': '読み込み中…', 'common.error': 'エラーが発生しました: ', 'common.nodata': 'サイトのデータがありません。python -I site/build.py を実行してから、再読み込みしてください。',
     'unit.mb': 'MB', 'unit.kb': 'kB',
   },
