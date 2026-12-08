@@ -1,6 +1,6 @@
 // Strat page: by phase, one section per mechanic, one card per step (arena with zones, movements and debuffs on the
 // players; what to do, why, and what my role does). Texts and steps: js/strats/p1.js .. p4.js; data: js/strats/lib.js.
-import { header, addTexts, t, applyTexts, fights, fight, packText, gameName, jobName, fmtTime, ROLES, ROLE_KIND, esc, showError, lang, loc } from './common.js';
+import { header, addTexts, t, applyTexts, fights, fight, packText, gameName, fmtTime, ROLES, ROLE_KIND, esc, showError, lang, loc } from './common.js';
 import { waymarkSvg } from './arena.js';
 import { STRATS } from './strats/index.js';
 import { context, buildStep } from './strats/lib.js';
@@ -17,7 +17,6 @@ const TONE = { danger: '#e5484d', next: '#e8a33d', safe: '#3fb868', stack: '#4da
 const BADGE = { water: '#1f7fb5', bolt: '#7d4fc0', bad: '#b8393d', nisi: '#9a6b00', judg: '#5b4bc4', stack: '#2f62c9', info: '#4a5568', tether: '#a2399b', light: '#8f7a12', dark: '#3d2a66', num: '#111827' };
 const ROLE_COL = { tank: 'var(--tank)', healer: 'var(--healer)', dps: 'var(--dps)' };
 const roleCol = (r) => ROLE_COL[ROLE_KIND[r]];
-const jobOf = (r) => { const j = S.f.party?.[r]?.job; return j ? jobName(S.f, j) : ''; };
 
 // ---- SVG of a step ----
 const f2 = (n) => Math.round(n * 100) / 100;
@@ -104,7 +103,7 @@ function playersSvg(view, k = 1) {
     const disc = view.discs[r];
     // a number written on the disc needs no badge repeating it
     const list = view.badges[r].filter((b) => !(disc && b.tone === 'num'));
-    const tip = `${t('role.' + r)} ${jobOf(r)}${view.players[r].alive ? '' : ` (${t('sv.down')})`}${view.badges[r].map((b) => `\n${badgeName(b)}`).join('')}`;
+    const tip = `${t('role.' + r)}${view.players[r].alive ? '' : ` (${t('sv.down')})`}${view.badges[r].map((b) => `\n${badgeName(b)}`).join('')}`;
     const rad = sel ? 1.55 : 1.15;
     discs += scaled(x, y, `<g class="${dim ? 'sv-dim' : ''}"><title>${esc(tip)}</title><circle cx="${x}" cy="${y}" r="${rad}" fill="${disc ? disc.col : roleCol(r)}" class="${sel ? 'sv-me' : 'sv-pl'}"/>`
       + `<text x="${x}" y="${f2(y + (disc ? 0.5 : 0.38))}" font-size="${disc ? 1.5 : sel ? 1.3 : 1.02}" text-anchor="middle" class="sv-role">${esc(disc ? disc.text : t('role.' + r))}${view.players[r].alive ? '' : '×'}</text></g>`);
@@ -159,7 +158,7 @@ function stepSvg(view, label) {
 }
 
 // ---- text of a step ----
-const roleChip = (r) => `<span class="sv-chip ${ROLE_KIND[r]}${S.role === r ? ' me' : ''}" title="${esc(jobOf(r))}">${esc(t('role.' + r))}</span>`;
+const roleChip = (r) => `<span class="sv-chip ${ROLE_KIND[r]}${S.role === r ? ' me' : ''}">${esc(t('role.' + r))}</span>`;
 const whoRow = (w) => `<li${w.roles.includes(S.role) ? ' class="me"' : ''}><span class="sv-chips">${w.roles.map(roleChip).join('')}</span><span>${esc(tx(w.text))}</span></li>`;
 
 function legendHtml(view) {
@@ -215,7 +214,7 @@ function practiceLink(mech) {
 function render() {
   const f = S.f, fs = S.fights.find((x) => x.id === S.fid), doc = STRATS[S.fid];
   if (!f.phases.some((p) => p.number === S.phase)) S.phase = f.phases[0].number;
-  const roles = [['', esc(t('sv.all'))], ...ROLES.map((r) => [r, `<b>${esc(t('role.' + r))}</b> <span class="muted small">${esc(jobOf(r))}</span>`])];
+  const roles = [['', esc(t('sv.all'))], ...ROLES.map((r) => [r, `<b>${esc(t('role.' + r))}</b>`])];
   const controls = `<div class="panel sv-controls">
     <div class="sv-row">${S.fights.length > 1 ? field(t('sv.fight'), seg('fight', S.fights.map((x) => [x.id, esc(x.names?.[lang()] || x.names?.en || x.id)]), S.fid)) : ''}
     ${field(t('sv.strat'), seg('strat', (fs?.strats || []).map((x) => [x.key, esc(packText(f, x.label))]), S.strat))}

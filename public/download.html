@@ -8,16 +8,41 @@
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/theme-ffxiv.css">
   <style>
-    /* a wide table scrolls inside its panel and a long command wraps: neither widens the page */
-    main .stack { grid-template-columns: minmax(0, 1fr); }
+    main .stack { grid-template-columns: minmax(0, 1fr); gap: 22px; }
     main .stack > * { min-width: 0; }
-    .steps code { overflow-wrap: anywhere; }
-    .dlrow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .45rem 0; border-top: 1px solid var(--line, rgba(128,128,128,.25)); }
-    .dlrow:first-child { border-top: 0; }
-    .dlrow > .what { flex: 0 0 11rem; min-width: 0; }
-    .dlrow .dl { display: inline-flex; flex-direction: column; align-items: flex-start; gap: .15rem; }
-    .dlrow .dl small { font-size: .72rem; opacity: .7; }
-    .dlrow .btns { display: flex; flex-wrap: wrap; gap: .5rem .75rem; }
+    .panel h2 { margin-top: 0; }
+    .panel .intro { margin: 0 0 18px; color: var(--muted); max-width: 62ch; }
+    /* one big button for the detected system, then the other systems as icons */
+    .get { display: grid; justify-items: start; gap: 8px; }
+    .get .big { font-size: 20px; padding: 13px 38px; min-height: 52px; }
+    .get .what { margin: 0; font-size: 14px; color: var(--muted); }
+    .get .soon { margin: 0; color: var(--muted); font-size: 15px; }
+    .archs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .archs button, .others button { min-height: 0; box-shadow: none; }
+    .archs button { padding: 3px 12px; font-size: 13px; border-radius: 999px; background: transparent; }
+    .archs button[aria-pressed="true"], .others button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: rgba(240, 196, 90, .12); color: var(--accent-text); }
+    .others { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); width: 100%; }
+    .others > span { font-size: 13px; color: var(--muted); margin-right: 4px; }
+    .others button { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; font-size: 13px; background: transparent; }
+    .others svg { width: 22px; height: 22px; flex: none; }
+    .alt { margin: 2px 0 0; font-size: 13px; }
+    .plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .plain li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .plain svg { width: 22px; height: 22px; flex: none; }
+    .plain a { font-size: 16px; }
+    .plain small { color: var(--muted); margin-left: 6px; }
+    /* one card per fight */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 22px; }
+    .card { display: grid; align-content: start; gap: 10px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2); }
+    .card h3 { margin: 0; font-size: 20px; }
+    .card .meta { margin: 0; font-size: 12px; color: var(--muted); }
+    .card .pk { display: grid; gap: 3px; justify-items: start; }
+    .card .pk p { margin: 0; font-size: 13px; color: var(--muted); }
+    .card .pk.sub { padding-top: 10px; border-top: 1px solid var(--line); }
+    .card .pk.quiet a { font-size: 14px; }
+    .cards + .note { margin-top: 18px; }
+    #extractors + p { margin-top: 18px; }
+    @media (max-width: 520px) { .get .big { width: 100%; text-align: center; padding-inline: 16px; } .others { gap: 8px; } }
   </style>
   <script src="/js/theme.js"></script>
 </head>
@@ -30,16 +55,17 @@
     <div class="stack">
       <section class="panel" aria-labelledby="h-prog">
         <h2 id="h-prog" data-i18n="dl.program"></h2>
-        <div class="dlrows" id="programs"></div>
+        <div id="programs"></div>
       </section>
       <section class="panel" aria-labelledby="h-packs">
         <h2 id="h-packs" data-i18n="dl.packs"></h2>
-        <div class="dlrows" id="packs"></div>
+        <div class="cards" id="packs"></div>
         <p class="note warn" id="private-note" hidden data-i18n="dl.private"></p>
       </section>
       <section class="panel" id="public" aria-labelledby="h-extract">
         <h2 id="h-extract" data-i18n="dl.extract"></h2>
-        <div class="dlrows" id="extractors"></div>
+        <p class="intro" data-i18n="dl.extract.intro"></p>
+        <div id="extractors"></div>
         <p class="small muted"><a href="/docs.html#extract" data-i18n="dl.help.extract"></a> · <a href="/docs.html#first" data-i18n="dl.help.install"></a> · <a href="/docs.html#unix" data-i18n="dl.help.unix"></a></p>
       </section>
     </div>
@@ -48,99 +74,171 @@
     import { addTexts, applyTexts, t, header, site, fights, esc, fmtSize, lang, showError } from '/js/common.js';
     addTexts({
       en: {
-        'dl.title': 'Download the simulator', 'dl.pagetitle': 'xivsim - download',
-        'dl.lead': 'One program and one pack file per fight. Nothing to install and no command to type.',
-        'dl.program': 'Program', 'dl.packs': 'Fight packs',
-        'dl.platform': 'Platform', 'dl.file': 'File', 'dl.size': 'Size', 'dl.date': 'Built', 'dl.sha': 'SHA-256', 'dl.fight': 'Fight', 'dl.kind': 'Kind',
-        'dl.kind.full': 'Full, with game files', 'dl.kind.public': 'Public, without game files', 'dl.kind.audio': 'Sound of the fight (next to the full pack)',
-        'dl.get': 'Download', 'dl.notbuilt': 'Coming soon', 'dl.sha.wait': 'computing… reload in a moment', 'dl.none': 'No file is served. Check site/site.toml.',
+        'dl.title': 'Download', 'dl.pagetitle': 'xivsim - download',
+        'dl.lead': 'The simulator first, then the pack of the fight you want to practice. Nothing to install.',
+        'dl.program': 'Simulator', 'dl.packs': 'Fight packs',
+        'dl.sim.get': 'Download xivsim', 'dl.other': 'Other system', 'dl.arch': 'Processor', 'dl.notbuilt': 'Coming soon',
+        'dl.os.windows': 'Windows', 'dl.os.macos': 'macOS', 'dl.os.linux': 'Linux',
+        'dl.arch.x64': '64-bit', 'dl.arch.arm': 'Apple Silicon', 'dl.arch.intel': 'Intel',
+        'dl.pack.full': 'Full pack', 'dl.pack.full.d': 'Everything you need to play this fight.',
+        'dl.pack.audio': 'Sound and music', 'dl.pack.audio.d': 'Optional: adds the sounds and music of the fight.',
+        'dl.pack.public': 'Pack without game files', 'dl.pack.public.d': 'Light version: complete it with your own game files using the extractor.',
+        'dl.none': 'No file is served. Check site/site.toml.',
         'dl.private': 'The full packs contain game files. They are for this private site only: do not share or publish them.',
-        'dl.help': 'Help',
+        'dl.extract': 'Resource extractor', 'dl.extract.intro': 'Completes a pack without game files from your own game installation. It only reads your game folder.',
+        'dl.extract.get': 'Download the extractor', 'dl.extract.cli': 'Command-line version',
         'dl.help.install': 'How to install and start the simulator',
         'dl.help.extract': 'Complete a public pack with the extractor',
         'dl.help.unix': 'macOS and Linux',
-        'dl.extract': 'Resource extractor', 'dl.extract.help': 'It only reads your game folder. What it writes (the "extracted" folder) belongs to Square Enix: do not share it.',
       },
       fr: {
-        'dl.title': 'Télécharger le simulateur', 'dl.pagetitle': 'xivsim - téléchargement',
-        'dl.lead': 'Un programme et un fichier de pack par combat. Rien à installer, aucune commande à taper.',
-        'dl.program': 'Programme', 'dl.packs': 'Packs de combat',
-        'dl.platform': 'Plateforme', 'dl.file': 'Fichier', 'dl.size': 'Taille', 'dl.date': 'Construit le', 'dl.sha': 'SHA-256', 'dl.fight': 'Combat', 'dl.kind': 'Type',
-        'dl.kind.full': 'Complet, avec les fichiers du jeu', 'dl.kind.public': 'Public, sans fichiers du jeu', 'dl.kind.audio': 'Son du combat (à côté du pack complet)',
-        'dl.get': 'Télécharger', 'dl.notbuilt': 'À venir', 'dl.sha.wait': 'calcul en cours… recharge dans un instant', 'dl.none': 'Aucun fichier n\'est servi. Vérifie site/site.toml.',
+        'dl.title': 'Télécharger', 'dl.pagetitle': 'xivsim - téléchargement',
+        'dl.lead': 'Le simulateur d\'abord, puis le pack du combat que tu veux travailler. Rien à installer.',
+        'dl.program': 'Simulateur', 'dl.packs': 'Packs de combat',
+        'dl.sim.get': 'Télécharger xivsim', 'dl.other': 'Autre système', 'dl.arch': 'Processeur', 'dl.notbuilt': 'À venir',
+        'dl.os.windows': 'Windows', 'dl.os.macos': 'macOS', 'dl.os.linux': 'Linux',
+        'dl.arch.x64': '64 bits', 'dl.arch.arm': 'Apple Silicon', 'dl.arch.intel': 'Intel',
+        'dl.pack.full': 'Pack complet', 'dl.pack.full.d': 'Tout ce qu\'il faut pour jouer ce combat.',
+        'dl.pack.audio': 'Son et musiques', 'dl.pack.audio.d': 'Optionnel : ajoute les sons et les musiques du combat.',
+        'dl.pack.public': 'Pack sans fichiers du jeu', 'dl.pack.public.d': 'Version légère : à compléter avec tes propres fichiers du jeu grâce à l\'extracteur.',
+        'dl.none': 'Aucun fichier n\'est servi. Vérifie site/site.toml.',
         'dl.private': 'Les packs complets contiennent des fichiers du jeu. Ils sont réservés à ce site privé : ne les partage pas, ne les publie pas.',
-        'dl.help': 'Aide',
+        'dl.extract': 'Extracteur de ressources', 'dl.extract.intro': 'Complète un pack sans fichiers du jeu à partir de ta propre installation du jeu. Il ne fait que lire le dossier du jeu.',
+        'dl.extract.get': 'Télécharger l\'extracteur', 'dl.extract.cli': 'Version ligne de commande',
         'dl.help.install': 'Comment installer et lancer le simulateur',
         'dl.help.extract': 'Compléter un pack public avec l\'extracteur',
         'dl.help.unix': 'macOS et Linux',
-        'dl.extract': 'Extracteur de ressources', 'dl.extract.help': 'Il ne fait que lire le dossier du jeu. Ce qu\'il écrit (le dossier « extracted ») appartient à Square Enix : ne le partage pas.',
       },
     });
     addTexts({
       de: {
-        'dl.title': 'Den Simulator herunterladen', 'dl.pagetitle': 'xivsim - Download',
-        'dl.lead': 'Ein Programm und eine Pack-Datei pro Kampf. Nichts zu installieren und kein Befehl einzugeben.',
-        'dl.program': 'Programm', 'dl.packs': 'Kampf-Packs',
-        'dl.platform': 'Plattform', 'dl.file': 'Datei', 'dl.size': 'Größe', 'dl.date': 'Erstellt am', 'dl.sha': 'SHA-256', 'dl.fight': 'Kampf', 'dl.kind': 'Art',
-        'dl.kind.full': 'Vollständig, mit Spieldateien', 'dl.kind.public': 'Öffentlich, ohne Spieldateien', 'dl.kind.audio': 'Ton des Kampfes (neben das vollständige Paket legen)',
-        'dl.get': 'Herunterladen', 'dl.notbuilt': 'Folgt', 'dl.sha.wait': 'wird berechnet… in einem Moment neu laden', 'dl.none': 'Es wird keine Datei bereitgestellt. Prüfe site/site.toml.',
+        'dl.title': 'Herunterladen', 'dl.pagetitle': 'xivsim - Download',
+        'dl.lead': 'Zuerst der Simulator, dann das Pack des Kampfes, den du üben willst. Nichts zu installieren.',
+        'dl.program': 'Simulator', 'dl.packs': 'Kampf-Packs',
+        'dl.sim.get': 'xivsim herunterladen', 'dl.other': 'Anderes System', 'dl.arch': 'Prozessor', 'dl.notbuilt': 'Folgt',
+        'dl.os.windows': 'Windows', 'dl.os.macos': 'macOS', 'dl.os.linux': 'Linux',
+        'dl.arch.x64': '64 Bit', 'dl.arch.arm': 'Apple Silicon', 'dl.arch.intel': 'Intel',
+        'dl.pack.full': 'Komplettes Pack', 'dl.pack.full.d': 'Alles, was du brauchst, um diesen Kampf zu spielen.',
+        'dl.pack.audio': 'Ton und Musik', 'dl.pack.audio.d': 'Optional: fügt die Geräusche und die Musik des Kampfes hinzu.',
+        'dl.pack.public': 'Pack ohne Spieldateien', 'dl.pack.public.d': 'Leichte Version: mit deinen eigenen Spieldateien und dem Extraktor vervollständigen.',
+        'dl.none': 'Es wird keine Datei bereitgestellt. Prüfe site/site.toml.',
         'dl.private': 'Die vollständigen Packs enthalten Spieldateien. Sie sind nur für diese private Website bestimmt: Teile sie nicht und veröffentliche sie nicht.',
-        'dl.help': 'Hilfe',
+        'dl.extract': 'Ressourcen-Extraktor', 'dl.extract.intro': 'Vervollständigt ein Pack ohne Spieldateien mit deiner eigenen Spielinstallation. Er liest nur den Spielordner.',
+        'dl.extract.get': 'Extraktor herunterladen', 'dl.extract.cli': 'Kommandozeilen-Version',
         'dl.help.install': 'Den Simulator installieren und starten',
         'dl.help.extract': 'Ein öffentliches Pack mit dem Extraktor vervollständigen',
         'dl.help.unix': 'macOS und Linux',
-        'dl.extract': 'Ressourcen-Extraktor', 'dl.extract.help': 'Er liest nur den Spielordner. Was er schreibt (der Ordner „extracted“) gehört Square Enix: Teile ihn nicht.',
       },
       ja: {
-        'dl.title': 'シミュレーターをダウンロード', 'dl.pagetitle': 'xivsim - ダウンロード',
-        'dl.lead': 'プログラム1つと、戦闘ごとのパックファイル1つです。インストールも、コマンドの入力も必要ありません。',
-        'dl.program': 'プログラム', 'dl.packs': '戦闘パック',
-        'dl.platform': 'プラットフォーム', 'dl.file': 'ファイル', 'dl.size': 'サイズ', 'dl.date': 'ビルド日', 'dl.sha': 'SHA-256', 'dl.fight': '戦闘', 'dl.kind': '種類',
-        'dl.kind.full': '完全版（ゲームのファイル付き）', 'dl.kind.public': '公開版（ゲームのファイルなし）', 'dl.kind.audio': '戦闘の音（完全版パックの隣に置く）',
-        'dl.get': 'ダウンロード', 'dl.notbuilt': '近日公開', 'dl.sha.wait': '計算中… しばらくしてから再読み込みしてください', 'dl.none': '配信されているファイルがありません。site/site.toml を確認してください。',
-        'dl.private': '完全版パックにはゲームのファイルが含まれます。このプライベートサイト専用です。共有したり公開したりしないでください。',
-        'dl.help': 'ヘルプ',
+        'dl.title': 'ダウンロード', 'dl.pagetitle': 'xivsim - ダウンロード',
+        'dl.lead': 'まずシミュレーター、次に練習したい戦闘のパックをダウンロードしてください。インストールは不要です。',
+        'dl.program': 'シミュレーター', 'dl.packs': '戦闘パック',
+        'dl.sim.get': 'xivsim をダウンロード', 'dl.other': '他のシステム', 'dl.arch': 'プロセッサ', 'dl.notbuilt': '近日公開',
+        'dl.os.windows': 'Windows', 'dl.os.macos': 'macOS', 'dl.os.linux': 'Linux',
+        'dl.arch.x64': '64ビット', 'dl.arch.arm': 'Apple Silicon', 'dl.arch.intel': 'Intel',
+        'dl.pack.full': '完全パック', 'dl.pack.full.d': 'この戦闘を遊ぶために必要なものがすべて入っています。',
+        'dl.pack.audio': '効果音と音楽', 'dl.pack.audio.d': '任意：戦闘の効果音と音楽を追加します。',
+        'dl.pack.public': 'ゲームのファイルなしのパック', 'dl.pack.public.d': '軽量版：抽出ツールで、お手持ちのゲームのファイルを使って補完します。',
+        'dl.none': '配信されているファイルがありません。site/site.toml を確認してください。',
+        'dl.private': '完全パックにはゲームのファイルが含まれます。このプライベートサイト専用です。共有したり公開したりしないでください。',
+        'dl.extract': 'リソース抽出ツール', 'dl.extract.intro': 'お手持ちのゲームのインストールから、ゲームのファイルなしのパックを補完します。ゲームのフォルダを読み取るだけです。',
+        'dl.extract.get': '抽出ツールをダウンロード', 'dl.extract.cli': 'コマンドライン版',
         'dl.help.install': 'シミュレーターのインストールと起動',
         'dl.help.extract': '抽出ツールで公開版パックを補完する',
         'dl.help.unix': 'macOS と Linux',
-        'dl.extract': 'リソース抽出ツール', 'dl.extract.help': 'ゲームのフォルダを読み取るだけです。書き出される「extracted」フォルダは Square Enix のものですので、共有しないでください。',
       },
-    });
-    addTexts({
-      en: { 'dl.arm': 'ARM', 'dl.intel': 'Intel', 'dl.gui': 'GUI', 'dl.cli': 'CLI', 'dl.bare': 'Barebone', 'dl.game': 'Game files', 'dl.audio': 'Audio pack' },
-      fr: { 'dl.arm': 'ARM', 'dl.intel': 'Intel', 'dl.gui': 'GUI', 'dl.cli': 'CLI', 'dl.bare': 'Barebone', 'dl.game': 'Fichiers du jeu', 'dl.audio': 'Pack audio' },
-      de: { 'dl.arm': 'ARM', 'dl.intel': 'Intel', 'dl.gui': 'GUI', 'dl.cli': 'CLI', 'dl.bare': 'Barebone', 'dl.game': 'Spieldateien', 'dl.audio': 'Audio-Pack' },
-      ja: { 'dl.arm': 'ARM', 'dl.intel': 'Intel', 'dl.gui': 'GUI', 'dl.cli': 'CLI', 'dl.bare': 'ベアボーン', 'dl.game': 'ゲームのファイル', 'dl.audio': 'オーディオパック' },
     });
     applyTexts();
     document.title = t('dl.pagetitle');
     header('download');
     const $ = (id) => document.getElementById(id);
-    const date = (s) => (typeof s === 'number' && Number.isFinite(s) && s > 0 ? new Date(s * 1000).toLocaleDateString(lang(), { year: 'numeric', month: 'short', day: 'numeric' }) : '–');
-    // one button per file that really exists (a file that is not built has no button); under it: version, size, date
-    const btn = (f, text) => !f?.name ? '' : `<span class="dl"><a class="button primary" href="${esc(f.url)}?dl=1" download title="${esc(f.name)}">${esc(text)}</a>` +
-      `<small>${f.version ? 'v' + esc(f.version) + ' · ' : ''}${fmtSize(f.size)} · ${date(f.modified)}</small></span>`;
-    const row = (what, buttons) => `<div class="dlrow"><div class="what">${what}</div><div class="btns">${buttons.join('') || `<span class="muted small">${esc(t('dl.notbuilt'))}</span>`}</div></div>`;
-    const pick = (list, platform, test = () => true) => list.find((p) => p.platform === platform && test(p));
-    const arm = (p) => /arm64/.test(p.name || p.label || ''), gui = (p) => /gui/.test(p.name || '');
-    const OS = { windows: 'Windows', linux: 'Linux', macos: 'macOS' };
-    const dlBtn = t('dl.get');
+
+    // OS logos: Font Awesome Free 7.3.1 brand icons (CC BY 4.0, credited in NOTICE.md), paths inlined, no outside file
+    const ICON = {
+      windows: ['0 0 448 512', 'M0 93.7l183.6-25.3 0 177.4-183.6 0 0-152.1zM0 418.3l183.6 25.3 0-175.2-183.6 0 0 149.9zm203.8 28l244.2 33.7 0-211.6-244.2 0 0 177.9zm0-380.6l0 180.1 244.2 0 0-213.8-244.2 33.7z'],
+      macos: ['0 0 384 512', 'M319.1 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7-55.8 .9-115.1 44.5-115.1 133.2 0 26.2 4.8 53.3 14.4 81.2 12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zM262.5 104.5c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z'],
+      linux: ['0 0 448 512', 'M220.9 123.3c1 .5 1.8 1.7 3 1.7 1.1 0 2.8-.4 2.9-1.5 .2-1.4-1.9-2.3-3.2-2.9-1.7-.7-3.9-1-5.5-.1-.4 .2-.8 .7-.6 1.1 .3 1.3 2.3 1.1 3.4 1.7zM199 125c1.2 0 2-1.2 3-1.7 1.1-.6 3.1-.4 3.5-1.6 .2-.4-.2-.9-.6-1.1-1.6-.9-3.8-.6-5.5 .1-1.3 .6-3.4 1.5-3.2 2.9 .1 1 1.8 1.5 2.8 1.4zM420 403.8c-3.6-4-5.3-11.6-7.2-19.7-1.8-8.1-3.9-16.8-10.5-22.4-1.3-1.1-2.6-2.1-4-2.9-1.3-.8-2.7-1.5-4.1-2 9.2-27.3 5.6-54.5-3.7-79.1-11.4-30.1-31.3-56.4-46.5-74.4-17.1-21.5-33.7-41.9-33.4-72 .5-45.9 5.1-131.2-75.8-131.3-102.4-.2-76.8 103.4-77.9 135.2-1.7 23.4-6.4 41.8-22.5 64.7-18.9 22.5-45.5 58.8-58.1 96.7-6 17.9-8.8 36.1-6.2 53.3-6.5 5.8-11.4 14.7-16.6 20.2-4.2 4.3-10.3 5.9-17 8.3s-14 6-18.5 14.5c-2.1 3.9-2.8 8.1-2.8 12.4 0 3.9 .6 7.9 1.2 11.8 1.2 8.1 2.5 15.7 .8 20.8-5.2 14.4-5.9 24.4-2.2 31.7 3.8 7.3 11.4 10.5 20.1 12.3 17.3 3.6 40.8 2.7 59.3 12.5 19.8 10.4 39.9 14.1 55.9 10.4 11.6-2.6 21.1-9.6 25.9-20.2 12.5-.1 26.3-5.4 48.3-6.6 14.9-1.2 33.6 5.3 55.1 4.1 .6 2.3 1.4 4.6 2.5 6.7l0 .1c8.3 16.7 23.8 24.3 40.3 23 16.6-1.3 34.1-11 48.3-27.9 13.6-16.4 36-23.2 50.9-32.2 7.4-4.5 13.4-10.1 13.9-18.3 .4-8.2-4.4-17.3-15.5-29.7zM223.8 87.3c9.8-22.2 34.2-21.8 44-.4 6.5 14.2 3.6 30.9-4.3 40.4-1.6-.8-5.9-2.6-12.6-4.9 1.1-1.2 3.1-2.7 3.9-4.6 4.8-11.8-.2-27-9.1-27.3-7.3-.5-13.9 10.8-11.8 23-4.1-2-9.4-3.5-13-4.4-1-6.9-.3-14.6 2.9-21.8zM183.1 75.8c10.1 0 20.8 14.2 19.1 33.5-3.5 1-7.1 2.5-10.2 4.6 1.2-8.9-3.3-20.1-9.6-19.6-8.4 .7-9.8 21.2-1.8 28.1 1 .8 1.9-.2-5.9 5.5-15.6-14.6-10.5-52.1 8.4-52.1zm-13.6 60.7c6.2-4.6 13.6-10 14.1-10.5 4.7-4.4 13.5-14.2 27.9-14.2 7.1 0 15.6 2.3 25.9 8.9 6.3 4.1 11.3 4.4 22.6 9.3 8.4 3.5 13.7 9.7 10.5 18.2-2.6 7.1-11 14.4-22.7 18.1-11.1 3.6-19.8 16-38.2 14.9-3.9-.2-7-1-9.6-2.1-8-3.5-12.2-10.4-20-15-8.6-4.8-13.2-10.4-14.7-15.3-1.4-4.9 0-9 4.2-12.3zm3.3 334c-2.7 35.1-43.9 34.4-75.3 18-29.9-15.8-68.6-6.5-76.5-21.9-2.4-4.7-2.4-12.7 2.6-26.4l0-.2c2.4-7.6 .6-16-.6-23.9-1.2-7.8-1.8-15 .9-20 3.5-6.7 8.5-9.1 14.8-11.3 10.3-3.7 11.8-3.4 19.6-9.9 5.5-5.7 9.5-12.9 14.3-18 5.1-5.5 10-8.1 17.7-6.9 8.1 1.2 15.1 6.8 21.9 16l19.6 35.6c9.5 19.9 43.1 48.4 41 68.9zm-1.4-25.9c-4.1-6.6-9.6-13.6-14.4-19.6 7.1 0 14.2-2.2 16.7-8.9 2.3-6.2 0-14.9-7.4-24.9-13.5-18.2-38.3-32.5-38.3-32.5-13.5-8.4-21.1-18.7-24.6-29.9s-3-23.3-.3-35.2c5.2-22.9 18.6-45.2 27.2-59.2 2.3-1.7 .8 3.2-8.7 20.8-8.5 16.1-24.4 53.3-2.6 82.4 .6-20.7 5.5-41.8 13.8-61.5 12-27.4 37.3-74.9 39.3-112.7 1.1 .8 4.6 3.2 6.2 4.1 4.6 2.7 8.1 6.7 12.6 10.3 12.4 10 28.5 9.2 42.4 1.2 6.2-3.5 11.2-7.5 15.9-9 9.9-3.1 17.8-8.6 22.3-15 7.7 30.4 25.7 74.3 37.2 95.7 6.1 11.4 18.3 35.5 23.6 64.6 3.3-.1 7 .4 10.9 1.4 13.8-35.7-11.7-74.2-23.3-84.9-4.7-4.6-4.9-6.6-2.6-6.5 12.6 11.2 29.2 33.7 35.2 59 2.8 11.6 3.3 23.7 .4 35.7 16.4 6.8 35.9 17.9 30.7 34.8-2.2-.1-3.2 0-4.2 0 3.2-10.1-3.9-17.6-22.8-26.1-19.6-8.6-36-8.6-38.3 12.5-12.1 4.2-18.3 14.7-21.4 27.3-2.8 11.2-3.6 24.7-4.4 39.9-.5 7.7-3.6 18-6.8 29-32.1 22.9-76.7 32.9-114.3 7.2zm257.4-11.5c-.9 16.8-41.2 19.9-63.2 46.5-13.2 15.7-29.4 24.4-43.6 25.5s-26.5-4.8-33.7-19.3c-4.7-11.1-2.4-23.1 1.1-36.3 3.7-14.2 9.2-28.8 9.9-40.6 .8-15.2 1.7-28.5 4.2-38.7 2.6-10.3 6.6-17.2 13.7-21.1 .3-.2 .7-.3 1-.5 .8 13.2 7.3 26.6 18.8 29.5 12.6 3.3 30.7-7.5 38.4-16.3 9-.3 15.7-.9 22.6 5.1 9.9 8.5 7.1 30.3 17.1 41.6 10.6 11.6 14 19.5 13.7 24.6zM173.4 148.7c2 1.9 4.7 4.5 8 7.1 6.6 5.2 15.8 10.6 27.3 10.6 11.6 0 22.5-5.9 31.8-10.8 4.9-2.6 10.9-7 14.8-10.4s5.9-6.3 3.1-6.6-2.6 2.6-6 5.1c-4.4 3.2-9.7 7.4-13.9 9.8-7.4 4.2-19.5 10.2-29.9 10.2s-18.7-4.8-24.9-9.7c-3.1-2.5-5.7-5-7.7-6.9-1.5-1.4-1.9-4.6-4.3-4.9-1.4-.1-1.8 3.7 1.7 6.5z'],
+    };
+    const icon = (os) => `<svg viewBox="${ICON[os][0]}" fill="currentColor" aria-hidden="true"><path d="${ICON[os][1]}"/></svg>`;
+    const OSES = ['windows', 'macos', 'linux'];
+
+    /** Detected system: { os, arch } (os null for a phone or an unknown system). macOS does not tell Intel from Apple Silicon: Apple Silicon by default. */
+    function detect() {
+      const ua = navigator.userAgent || '', plat = navigator.userAgentData?.platform || navigator.platform || '';
+      if (/android|iphone|ipad|ipod/i.test(ua)) return { os: null };
+      if (/win/i.test(plat) || /windows/i.test(ua)) return { os: 'windows', arch: 'x64' };
+      if (/mac/i.test(plat) || /macintosh|mac os/i.test(ua)) return { os: 'macos', arch: 'arm' };
+      if (/linux|x11|cros/i.test(plat) || /linux|x11/i.test(ua)) return { os: 'linux', arch: 'x64' };
+      return { os: null };
+    }
+    const guess = detect();
+
+    // a program of site() as { os, arch, gui, f }: the architecture and the window are read from the file name
+    const entry = (p) => {
+      const n = p.name || p.label || '';
+      return { os: p.platform, arch: p.platform === 'macos' ? (/arm64/.test(n) ? 'arm' : 'intel') : 'x64', gui: /gui/.test(p.name || ''), f: p };
+    };
+    const what = (e) => `${t('dl.os.' + e.os)} ${t('dl.arch.' + e.arch)} · ${e.f.version ? 'v' + e.f.version + ' · ' : ''}${fmtSize(e.f.size)}`;
+    const dlLink = (f, cls, text) => `<a class="${cls}" href="${esc(f.url)}?dl=1" download title="${esc(f.name)}">${esc(text)}</a>`;
+
+    /**
+     * The block of one program: the big button of the chosen system, its architectures (when there are several),
+     * the other systems and, if given, a quiet link to a variant. Choosing a system changes the button, it never navigates.
+     * `entries` = [{ os, arch, gui, f }]; `variant(e)` = the entry that stays the big button, `quiet(e)` = the discreet link.
+     */
+    function block(host, entries, label, quietText) {
+      const oses = OSES.filter((o) => entries.some((e) => e.os === o));
+      if (!oses.length) { host.innerHTML = `<p class="soon">${esc(t('dl.notbuilt'))}</p>`; return; }
+      const forOs = (os) => entries.filter((e) => e.os === os);
+      const archsOf = (os) => [...new Set(forOs(os).map((e) => e.arch))];
+      const main = (os, arch) => { const l = forOs(os).filter((e) => e.arch === arch); return l.find((e) => e.gui) || l[0]; };
+      const cli = (os, arch) => (quietText ? forOs(os).filter((e) => e.arch === arch).find((e) => !e.gui && main(os, arch).gui) : null);
+      const st = { os: oses.includes(guess.os) ? guess.os : null, arch: guess.arch };
+      const draw = () => {
+        if (!st.os) {  // phone or unknown system: the three systems as simple links
+          const shown = entries.filter((e, i) => main(e.os, e.arch) === e);
+          host.innerHTML = `<ul class="plain">${shown.map((e) => `<li>${icon(e.os)} ${dlLink(e.f, '', `${t('dl.os.' + e.os)} ${t('dl.arch.' + e.arch)}`)}<small>${esc(e.f.version ? 'v' + e.f.version + ' · ' : '')}${esc(fmtSize(e.f.size))}</small></li>`).join('')}</ul>`;
+          return;
+        }
+        const archs = archsOf(st.os);
+        if (!archs.includes(st.arch)) st.arch = archs[0];
+        const e = main(st.os, st.arch), q = cli(st.os, st.arch);
+        host.innerHTML = `<div class="get">${dlLink(e.f, 'button primary big', label)}<p class="what">${esc(what(e))}</p>` +
+          (archs.length > 1 ? `<div class="archs" role="group" aria-label="${esc(t('dl.arch'))}">${archs.map((a) => `<button type="button" data-arch="${a}" aria-pressed="${a === st.arch}">${esc(t('dl.arch.' + a))}</button>`).join('')}</div>` : '') +
+          (q ? `<p class="alt">${dlLink(q.f, '', quietText)}</p>` : '') +
+          `<div class="others"><span>${esc(t('dl.other'))}</span>${oses.map((o) => `<button type="button" data-os="${o}" aria-pressed="${o === st.os}" aria-label="${esc(t('dl.os.' + o))}">${icon(o)}<b>${esc(t('dl.os.' + o))}</b></button>`).join('')}</div></div>`;
+      };
+      host.addEventListener('click', (ev) => {
+        const b = ev.target.closest('button'); if (!b || !host.contains(b)) return;
+        if (b.dataset.os) st.os = b.dataset.os; if (b.dataset.arch) st.arch = b.dataset.arch;
+        draw();
+        host.querySelector(b.dataset.os ? `[data-os="${b.dataset.os}"]` : `[data-arch="${b.dataset.arch}"]`)?.focus();
+      });
+      draw();
+    }
+
+    const meta = (f) => `${f.version ? 'v' + f.version + ' · ' : ''}${fmtSize(f.size)}`;
     try {
       const [info, list] = await Promise.all([site(), fights().catch(() => [])]);
       const fightName = (id) => { const names = list.find((f) => f.id === id)?.names; return names?.[lang()] || names?.en || (id || '').toUpperCase(); };
-      const sim = info.programs.filter((p) => p.role !== 'extract'), ext = info.programs.filter((p) => p.role === 'extract');
-      $('programs').innerHTML = row(OS.windows, [btn(pick(sim, 'windows'), dlBtn)]) + row(OS.linux, [btn(pick(sim, 'linux'), dlBtn)]) +
-        row(OS.macos, [btn(pick(sim, 'macos', arm), t('dl.arm')), btn(pick(sim, 'macos', (p) => !arm(p)), t('dl.intel'))]);
-      $('extractors').innerHTML = ['windows', 'linux'].map((os) => row(OS[os], [btn(pick(ext, os, gui), t('dl.gui')), btn(pick(ext, os, (p) => !gui(p)), t('dl.cli'))])).join('') +
-        row(OS.macos, [`<b class="small">${esc(t('dl.gui'))}</b>`, btn(pick(ext, 'macos', (p) => gui(p) && arm(p)), t('dl.arm')), btn(pick(ext, 'macos', (p) => gui(p) && !arm(p)), t('dl.intel')),
-          `<b class="small">${esc(t('dl.cli'))}</b>`, btn(pick(ext, 'macos', (p) => !gui(p) && arm(p)), t('dl.arm')), btn(pick(ext, 'macos', (p) => !gui(p) && !arm(p)), t('dl.intel'))]);
+      const sim = info.programs.filter((p) => p.role !== 'extract').map(entry), ext = info.programs.filter((p) => p.role === 'extract').map(entry);
+      block($('programs'), sim, t('dl.sim.get'), '');
+      block($('extractors'), ext, t('dl.extract.get'), t('dl.extract.cli'));
+      // one card per fight: the full pack is the big button, the sound is optional, the pack without game files stays quiet
       const fightIds = [...new Set(info.packs.map((p) => p.fight))];
       $('packs').innerHTML = fightIds.length
-        ? fightIds.map((id) => { const of = info.packs.filter((p) => p.fight === id);
-          return row(esc(fightName(id)), [btn(of.find((p) => p.public), t('dl.bare')), btn(of.find((p) => !p.public && !p.audio), t('dl.game')), btn(of.find((p) => p.audio), t('dl.audio'))]); }).join('')
+        ? fightIds.map((id) => {
+          const of = info.packs.filter((p) => p.fight === id);
+          const full = of.find((p) => !p.public && !p.audio), audio = of.find((p) => p.audio), pub = of.find((p) => p.public);
+          const first = full || pub;
+          const BTN = { main: 'button primary', sub: 'button', 'sub quiet': '' };
+          const part = (f, key, cls) => `<div class="pk ${cls}">${dlLink(f, BTN[cls], t(key))}<p>${esc(t(key + '.d'))}</p><p class="meta">${esc(meta(f))}</p></div>`;
+          return `<article class="card"><h3>${esc(fightName(id))}</h3>${first ? part(first, first === full ? 'dl.pack.full' : 'dl.pack.public', 'main') : ''}` +
+            `${audio ? part(audio, 'dl.pack.audio', 'sub') : ''}${full && pub ? part(pub, 'dl.pack.public', 'sub quiet') : ''}</article>`;
+        }).join('')
         : `<p class="muted">${esc(t('dl.none'))}</p>`;
       $('private-note').hidden = !info.packs.some((p) => !p.public);
-      $('public').hidden = !info.packs.some((p) => p.public);
+      $('public').hidden = !info.packs.some((p) => p.public) || !ext.length;
     } catch (e) { showError($('problem'), e); }
   </script>
 </body>

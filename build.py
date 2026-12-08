@@ -391,6 +391,11 @@ def build_fight(packs, fight, out, cli, journal, want_reference):
 
     strats = {}
     for key in meta.get("strats", []):
+        # a strat that only inherits (a skeleton: nothing but its `[strat]` header) has no content of its own: the pages list
+        # only the strats somebody really described
+        chain = strat_chain(fight_dir, key)
+        if chain and chain[-1].get("strat", {}).get("base") and not [k for k in chain[-1] if k != "strat"]:
+            continue
         s = merged_strat(fight_dir, key, phase_ids)
         if s:
             strats[key] = s
