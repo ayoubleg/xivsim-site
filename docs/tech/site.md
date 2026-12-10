@@ -244,6 +244,33 @@ faute » (`finish` de `core.js` : premier moment avec une règle enfreinte, les 
    `sameSecond` de `core.js` le fait à l'affichage, les modules gardent leurs étapes séparées.
 8. **Vérifier sur un kill propre** (aucun nouveau reproche) et sur au moins un wipe dont la cause est connue.
 
+## Cache du Worker hébergé (formule gratuite, `workers.dev`)
+
+Rien n'est mis en cache à la périphérie (edge) : la documentation Cloudflare dit que les opérations de la Cache API
+(`caches.default`) ne sont fonctionnelles que sur un domaine personnalisé, pas sur `workers.dev` (Workers > Runtime APIs > Cache) ;
+de plus elle est par centre de données, `cache.put` refuse un 206, et une réponse `private` n'est pas stockable. Donc pas de
+`caches.default` dans le code. Seul cache : celui du navigateur de l'utilisateur, et toujours APRÈS le contrôle du cookie
+(`/files` n'est atteint qu'après `authed`) ; aucun en-tête public ni `s-maxage`.
+
+| Ressource | Cache-Control | Validation | Durée |
+|---|---|---|---|
+| Pages HTML (assets) | `private, no-cache` | ETag des assets, 304 | revalide à chaque fois |
+| `/css`, `/fonts`, `/js` | servis par les assets sans Worker (gratuit, illimité) | ETag des assets | selon les assets |
+| `/play/pkg/xivsim_bg.wasm` | `private, max-age=3600` | ETag = SHA-256 du manifeste, 304 sans lecture R2 | 1 h |
+| `/files/<nom>` (plein, plage, HEAD) | `private, no-cache` ; `private, max-age=31536000, immutable` si `?v=<sha256 du manifeste>` | ETag fort = SHA-256 du manifeste ; `If-None-Match` -> 304 et `If-Range` sans lecture R2 | revalide ; 1 an si `?v=` |
+| manifeste sans SHA-256 valide | `private, no-store` | aucune (ancien comportement) | jamais |
+| `/api/*`, `/manifest.json`, `/login` | `no-store` | aucune | jamais |
+
+- Invalidation : les clés R2 sont versionnées (`xpk/<version>/...`) mais le nom public (`tea.xpk`) ne change pas ; c'est le SHA-256 du
+  manifeste qui fait foi. Une nouvelle version change l'ETag : le 304 n'est plus donné, le fichier est relu. `?v=` (immutable) est
+  honoré seulement s'il égale le SHA-256 courant ; un lecteur qui l'ajoute (à lire dans `/api/site`, pas encore fait côté
+  `crates/`/`web/`) n'a plus aucune requête pour un fichier déjà lu, jusqu'à la prochaine version (nouvelle URL).
+- Effet sur le quota gratuit : une revalidation (304) coûte toujours une requête Worker (100 000 par jour) mais 0 opération R2
+  (classe B, 10 M par mois) et 0 octet sorti ; seul `?v=` (client) supprime aussi la requête Worker. Le cache Cache API du
+  lecteur (`xpkRange`, par SHA-256) reste le gros gain d'un second chargement (324 plages -> 8). Non vérifié sans déploiement :
+  que les navigateurs réutilisent des réponses 206 de `fetch` avec `Range` explicite depuis leur cache HTTP.
+- Tests : `cloudflare/test/worker.test.mjs` (`fileCache`, 401 sans cookie avant tout 304).
+
 ## Vers Cloudflare (formule gratuite)
 
 Non fait, à faire au moment de publier :
