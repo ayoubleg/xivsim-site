@@ -24,28 +24,28 @@ export function lang() {
 const COMMON = {
   en: {
     'nav.play': 'Play', 'nav.strats': 'Strats', 'nav.analyze': 'Log analysis', 'nav.download': 'Download', 'nav.docs': 'Help',
-    'nav.logout': 'Lock', 'nav.private': 'Private build', 'nav.public': 'Public build', 'nav.theme': 'Site theme', 'nav.lang': 'Language',
+    'nav.login': 'Log in', 'nav.logout': 'Log out', 'nav.private': 'Private build', 'nav.public': 'Public build', 'nav.theme': 'Site theme', 'nav.lang': 'Language',
     'role.t1': 'MT', 'role.t2': 'OT', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'M1', 'role.m2': 'M2', 'role.r1': 'R1', 'role.r2': 'R2',
     'common.loading': 'Loading…', 'common.error': 'Something went wrong: ', 'common.nodata': 'The site data is missing. Run python -I site/build.py, then reload.',
     'unit.mb': 'MB', 'unit.kb': 'kB',
   },
   fr: {
     'nav.play': 'Jouer', 'nav.strats': 'Strats', 'nav.analyze': 'Analyse de log', 'nav.download': 'Télécharger', 'nav.docs': 'Aide',
-    'nav.logout': 'Verrouiller', 'nav.private': 'Version privée', 'nav.public': 'Version publique', 'nav.theme': 'Thème du site', 'nav.lang': 'Langue',
+    'nav.login': 'Connexion', 'nav.logout': 'Déconnexion', 'nav.private': 'Version privée', 'nav.public': 'Version publique', 'nav.theme': 'Thème du site', 'nav.lang': 'Langue',
     'role.t1': 'MT', 'role.t2': 'OT', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'M1', 'role.m2': 'M2', 'role.r1': 'R1', 'role.r2': 'R2',
     'common.loading': 'Chargement…', 'common.error': 'Un problème est survenu : ', 'common.nodata': 'Les données du site manquent. Lance python -I site/build.py, puis recharge.',
     'unit.mb': 'Mo', 'unit.kb': 'ko',
   },
   de: {
     'nav.play': 'Spielen', 'nav.strats': 'Strategien', 'nav.analyze': 'Loganalyse', 'nav.download': 'Herunterladen', 'nav.docs': 'Hilfe',
-    'nav.logout': 'Sperren', 'nav.private': 'Private Version', 'nav.public': 'Öffentliche Version', 'nav.theme': 'Design der Website', 'nav.lang': 'Sprache',
+    'nav.login': 'Anmelden', 'nav.logout': 'Abmelden', 'nav.private': 'Private Version', 'nav.public': 'Öffentliche Version', 'nav.theme': 'Design der Website', 'nav.lang': 'Sprache',
     'role.t1': 'MT', 'role.t2': 'OT', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'M1', 'role.m2': 'M2', 'role.r1': 'R1', 'role.r2': 'R2',
     'common.loading': 'Wird geladen…', 'common.error': 'Etwas ist schiefgelaufen: ', 'common.nodata': 'Die Daten der Website fehlen. Führe python -I site/build.py aus und lade die Seite neu.',
     'unit.mb': 'MB', 'unit.kb': 'kB',
   },
   ja: {
     'nav.play': 'プレイ', 'nav.strats': '攻略', 'nav.analyze': 'ログ分析', 'nav.download': 'ダウンロード', 'nav.docs': 'ヘルプ',
-    'nav.logout': 'ロック', 'nav.private': 'プライベート版', 'nav.public': '公開版', 'nav.theme': 'サイトのテーマ', 'nav.lang': '言語',
+    'nav.login': 'ログイン', 'nav.logout': 'ログアウト', 'nav.private': 'プライベート版', 'nav.public': '公開版', 'nav.theme': 'サイトのテーマ', 'nav.lang': '言語',
     'role.t1': 'MT', 'role.t2': 'ST', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'D1', 'role.m2': 'D2', 'role.r1': 'D3', 'role.r2': 'D4',
     'common.loading': '読み込み中…', 'common.error': 'エラーが発生しました: ', 'common.nodata': 'サイトのデータがありません。python -I site/build.py を実行してから、再読み込みしてください。',
     'unit.mb': 'MB', 'unit.kb': 'kB',
@@ -140,7 +140,8 @@ export async function header(page) {
     <span class="badge" id="profile-badge"></span>
     <div class="langs themes" role="group" aria-label="${esc(t('nav.theme'))}" title="${esc(t('nav.theme'))}">${THEMES.map(([id, name]) => `<button type="button" data-theme-pick="${id}" aria-pressed="${id === theme()}">${name}</button>`).join('')}</div>
     <div class="langs" role="group" aria-label="${esc(t('nav.lang'))}">${LANGS.map((l) => `<button type="button" data-lang="${l}"${l === lang() ? ' aria-pressed="true"' : ' aria-pressed="false"'}>${l.toUpperCase()}</button>`).join('')}</div>
-    <form method="post" action="/logout" id="logout-form" hidden><button type="submit">${esc(t('nav.logout'))}</button></form>`;
+    <a class="button" id="login-link" hidden href="/login?next=${encodeURIComponent(location.pathname)}">${esc(t('nav.login'))}</a>
+    <form method="post" action="/logout" id="logout-form" hidden><input type="hidden" name="next" value="${esc(location.pathname)}"><button type="submit">${esc(t('nav.logout'))}</button></form>`;
   const picks = el.querySelectorAll('[data-theme-pick]');
   for (const b of picks) {
     b.addEventListener('click', () => {
@@ -158,7 +159,10 @@ export async function header(page) {
     const info = await site();
     el.dataset.profile = info.profile;
     el.querySelector('#profile-badge').textContent = t(info.profile === 'private' ? 'nav.private' : 'nav.public');
+    el.querySelector('#login-link').hidden = info.profile !== 'public' || !info.login;
     el.querySelector('#logout-form').hidden = info.profile !== 'private';
+    // Login and logout can change the download catalog while a page is in the back-forward cache.
+    window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
   } catch (_) { /* the page reports its own loading errors */ }
 }
 

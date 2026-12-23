@@ -44,6 +44,9 @@ header.site nav a { padding: var(--link-pad,5px 16px); font: italic 700 var(--li
 header.site nav a:hover { color: var(--text); background: var(--panel-3); }
 header.site nav a[aria-current="page"] { color: var(--accent-ink); text-shadow: none; background: linear-gradient(#f6d06a, #dda836); border-color: #fff3c4; box-shadow: 3px 3px 0 var(--shadow); }
 header.site .grow { flex: 1; }
+header.site [hidden] { display: none; }
+header.site #login-link, header.site #logout-form { margin-left: auto; }
+header.site #login-link, header.site #logout-form button { min-height: 32px; padding: 5px 12px; }
 .badge { font: 700 12px/1.6 var(--title); letter-spacing: .08em; text-transform: uppercase; color: var(--head); border: 1px solid rgba(240, 196, 90, .35); background: rgba(240, 196, 90, .16); border-radius: var(--radius); padding: 1px 10px; }
 .badge:empty { display: none; }
 .langs { display: flex; border: 1px solid var(--line); }
@@ -118,16 +121,20 @@ details > summary { cursor: pointer; color: var(--muted); }
 :root:lang(de) td code, :root:lang(de) label, :root:lang(de) button { overflow-wrap: break-word; }
 
 /* Compact common header. Theme-specific navigation uses the same dimensions. */
-@media (max-width: 1080px) {
+@media (max-width: 1260px) {
   header.site { --site-gap: 8px 12px; --link-pad: 5px 10px; padding: 10px 14px; }
   header.site nav { flex-basis:100%; order: 2; column-gap:3px; row-gap:4px; }
 }
-@media (max-width: 580px) {
+@media (max-width: 740px) {
   header.site { --site-gap: 8px; --link-pad: 7px 3px; --link-size: 13px; padding:10px 12px 8px; }
   header.site .brand { margin-right:auto; }
   header.site .grow { display:none; }
   header.site .badge { padding: 2px 6px; }
-  header.site[data-profile="public"] .badge { display:none; }
+  header.site .badge { display:none; }
+  header.site .langs { order:1; }
+  header.site .themes { margin-right:auto; }
+  header.site #login-link, header.site #logout-form { order:0; }
+  header.site:has(#login-link:not([hidden]), #logout-form:not([hidden]))::after { content:""; flex-basis:100%; order:0; height:0; margin-bottom:-8px; }
   header.site .langs button { padding:5px 7px; min-height:30px; }
   header.site nav { justify-content:space-between; }
   header.site nav a { letter-spacing:0; }
