@@ -45,6 +45,7 @@
     .card .pk.quiet a { font-size: 14px; }
     .cards + .note { margin-top: 18px; }
     .history-link { display: inline-block; margin: 14px 0 0; font-size: 15px; }
+    .release-link { display: inline-block; margin: 14px 16px 0 0; font-size: 15px; }
     #changelog { scroll-margin-top: 5rem; }
     #history details + details { border-top: 1px solid var(--line); }
     #history summary { cursor: pointer; color: var(--accent-text); padding: 12px 0; font-size: 18px; font-weight: 600; }
@@ -67,6 +68,7 @@
   <main>
     <h1 data-i18n="dl.title"></h1>
     <p class="lead" data-i18n="dl.lead"></p>
+    <p class="note warn" id="pending" data-i18n="dl.pending" hidden></p>
     <div id="problem"></div>
     <div class="stack">
       <section class="panel" aria-labelledby="h-prog">
@@ -101,10 +103,11 @@
   </main>
   <script type="module">
     import { addTexts, applyTexts, t, header, site, fights, esc, fmtSize, lang, showError } from '/js/common.js';
+    import { publicDownloads, downloadHref } from '/js/release-links.js';
     addTexts({
       en: {
-        'dl.github': 'View releases on GitHub',
-        'dl.github.lead': 'The simulator includes the combat packs. Use your installed game for textures and audio. Available builds are listed on GitHub.',
+        'dl.pending': 'These links are provisional. The files are not yet available on GitHub.',
+        'dl.github.lead': 'The simulator includes the combat packs. Use your installed game for textures and audio.',
         'dl.plugins': 'Plugins (optional)',
         'dl.plugin': 'Download Lemegeton', 'dl.plugin.help': 'Use the module for your OS and simulator build. Place it next to the executable or in its plugins folder and restart. Choose Lemegeton from F5 or click its icon. Only install native plugins you trust.',
         'dl.title': 'Download', 'dl.pagetitle': 'xivsim - download',
@@ -128,8 +131,8 @@
         'dl.help.unix': 'macOS and Linux',
       },
       fr: {
-        'dl.github': 'Voir les versions sur GitHub',
-        'dl.github.lead': 'Les combats sont inclus dans le simulateur. Les textures et le son proviennent de ton installation du jeu. Les versions disponibles sont sur GitHub.',
+        'dl.pending': 'Ces liens sont provisoires. Les fichiers ne sont pas encore disponibles sur GitHub.',
+        'dl.github.lead': 'Les combats sont inclus dans le simulateur. Les textures et le son proviennent de ton installation du jeu.',
         'dl.plugins': 'Plugins (optionnels)',
         'dl.plugin': 'Télécharger Lemegeton', 'dl.plugin.help': 'Prends le module prévu pour ton système et ta version du simulateur. Place-le à côté de l’exécutable ou dans son dossier plugins et redémarre. Ouvre Lemegeton depuis F5 ou son icône. Installe uniquement des plugins natifs de confiance.',
         'dl.title': 'Télécharger', 'dl.pagetitle': 'xivsim - téléchargement',
@@ -155,8 +158,8 @@
     });
     addTexts({
       de: {
-        'dl.github': 'Versionen auf GitHub ansehen',
-        'dl.github.lead': 'Die Kampfpakete sind im Simulator enthalten. Texturen und Ton kommen aus deiner Spielinstallation. Verfügbare Versionen findest du auf GitHub.',
+        'dl.pending': 'Diese Links sind vorläufig. Die Dateien sind noch nicht auf GitHub verfügbar.',
+        'dl.github.lead': 'Die Kampfpakete sind im Simulator enthalten. Texturen und Ton kommen aus deiner Spielinstallation.',
         'dl.plugins': 'Plugins (optional)',
         'dl.plugin': 'Lemegeton herunterladen', 'dl.plugin.help': 'Wähle das Modul für dein System und deine Simulatorversion. Lege es neben das Programm oder in den Ordner plugins und starte neu. Öffne Lemegeton über F5 oder sein Symbol. Installiere nur vertrauenswürdige native Plugins.',
         'dl.title': 'Herunterladen', 'dl.pagetitle': 'xivsim - Download',
@@ -180,8 +183,8 @@
         'dl.help.unix': 'macOS und Linux',
       },
       ja: {
-        'dl.github': 'GitHub でリリースを見る',
-        'dl.github.lead': '戦闘パックはシミュレーターに含まれています。テクスチャと音声にはインストール済みのゲームを使用します。配布中のバージョンは GitHub で確認できます。',
+        'dl.pending': 'リンクは仮のものです。ファイルはまだ GitHub で公開されていません。',
+        'dl.github.lead': '戦闘パックはシミュレーターに含まれています。テクスチャと音声にはインストール済みのゲームを使用します。',
         'dl.plugins': 'プラグイン（任意）',
         'dl.plugin': 'Lemegetonをダウンロード', 'dl.plugin.help': 'OSとシミュレーターのバージョンに対応するモジュールを実行ファイルと同じ場所かpluginsフォルダーに入れて再起動します。F5メニューまたはアイコンで開きます。信頼できるプラグインのみを使用してください。',
         'dl.title': 'ダウンロード', 'dl.pagetitle': 'xivsim - ダウンロード',
@@ -235,8 +238,9 @@
       const n = p.name || p.label || '';
       return { os: p.platform, arch: p.platform === 'macos' ? (/arm64/.test(n) ? 'arm' : 'intel') : 'x64', gui: /gui/.test(p.name || ''), f: p };
     };
-    const what = (e) => `${t('dl.os.' + e.os)} ${t('dl.arch.' + e.arch)} · ${e.f.version ? 'v' + e.f.version + ' · ' : ''}${fmtSize(e.f.size)}`;
-    const dlLink = (f, cls, text) => `<a class="${cls}" href="${esc(f.url)}?dl=1" download title="${esc(f.name)}">${esc(text)}</a>`;
+    const meta = f => [f.version && 'v' + f.version, f.size && fmtSize(f.size)].filter(Boolean).join(' · ');
+    const what = e => [t('dl.os.' + e.os) + ' ' + t('dl.arch.' + e.arch), meta(e.f)].filter(Boolean).join(' · ');
+    const dlLink = (f, cls, text) => `<a class="${cls}" href="${esc(downloadHref(f.url))}"${f.url.startsWith('/files/') ? ' download' : ''} title="${esc(f.name)}">${esc(text)}</a>`;
 
     /**
      * The block of one program: the big button of the chosen system, its architectures (when there are several),
@@ -254,7 +258,10 @@
       const draw = () => {
         if (!st.os) {  // phone or unknown system: the three systems as simple links
           const shown = entries.filter((e, i) => main(e.os, e.arch) === e);
-          host.innerHTML = `<ul class="plain">${shown.map((e) => `<li>${icon(e.os)} ${dlLink(e.f, '', `${t('dl.os.' + e.os)} ${t('dl.arch.' + e.arch)}`)}<small>${esc(e.f.version ? 'v' + e.f.version + ' · ' : '')}${esc(fmtSize(e.f.size))}</small></li>`).join('')}</ul>`;
+          host.innerHTML = `<ul class="plain">${shown.map((e) => {
+            const q = cli(e.os, e.arch);
+            return `<li>${icon(e.os)} ${dlLink(e.f, '', what(e))}${q ? dlLink(q.f, 'alt', quietText) : ''}</li>`;
+          }).join('')}</ul>`;
           return;
         }
         const archs = archsOf(st.os);
@@ -293,21 +300,19 @@
     }
     showHistory();
 
-    const meta = (f) => `${f.version ? 'v' + f.version + ' · ' : ''}${fmtSize(f.size)}`;
     async function showDownloads() {
-      const [info, list] = await Promise.all([site(), fights().catch(() => [])]);
-      if (info.profile === 'public') {
+      const [catalog, list] = await Promise.all([site(), fights().catch(() => [])]);
+      const info = catalog.profile === 'public' ? publicDownloads(catalog.releases) : catalog;
+      if (catalog.profile === 'public') {
         document.querySelector('[data-i18n="dl.lead"]').textContent = t('dl.github.lead');
-        for (const [id, key] of [['programs', 'sim'], ['packs', 'packs'], ['extractors', 'extract']]) {
+        $('pending').hidden = !catalog.releases.pending;
+        for (const [id, key] of [['programs', 'sim'], ['extractors', 'extract']]) {
           const link = document.createElement('a');
-          link.href = info.releases[key];
-          link.className = id === 'programs' ? 'button primary big' : 'button';
-          link.textContent = t('dl.github');
-          $(id).replaceChildren(link);
+          link.href = info.pages[key];
+          link.className = 'release-link';
+          link.textContent = 'GitHub · ' + catalog.releases.tags[key] + ' ↗';
+          $(id).after(link);
         }
-        $('packs').classList.remove('cards');
-        $('public').hidden = false;
-        return;
       }
       const fightName = (id) => { const names = list.find((f) => f.id === id)?.names; return names?.[lang()] || names?.en || (id || '').toUpperCase(); };
       const sim = info.programs.filter((p) => !p.role || p.role === 'sim').map(entry), ext = info.programs.filter((p) => p.role === 'extract').map(entry);
