@@ -25,7 +25,10 @@ statuses = [43, 44]   # Weakness, Brink of Death: consequences of a death, alrea
 # Game ids seen in real logs that the pack does not use: site/tools/gen_names.py writes their names in the four
 # languages to site/analysis/locales/game.<lang>.toml (without it the page shows the English name FF Logs gives).
 [names]
-actions = [18487, 18511, 18562]       # the hits of Photon, Earth Missile, Divine Retribution
+actions = [
+  18487, 18511, 18562, # the hits of Photon, Earth Missile, Divine Retribution
+  3542, 7433, 16537, 16542, # Sheltron, Plenary Indulgence, Whispering Dawn, Recitation: the TEA Mitsheet
+]
 statuses = [289, 444, 706, 1138]      # Dropsy, Vulnerability Up, Luminous Aetheroplasm, Magic Vulnerability Up
 
 # --- "optimal spot": where the strat's bots stand for the draws of a pull ---

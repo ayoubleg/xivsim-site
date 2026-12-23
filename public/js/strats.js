@@ -11,11 +11,12 @@ import { UI } from './strats/ui.js';
 import { loadSheet, mountSheet } from './strats/mitsheet/view.js';
 import { sheetParams } from './strats/mitsheet/party.js';
 import { LABELS } from './strats/mitsheet/labels.js';
+import { loadTea, mountTea, teaParams } from './strats/mitsheet/tea.js';
 
 addTexts(UI);
 
 const root = document.getElementById('sv-root');
-const S = { fights: [], fid: '', f: null, ctx: null, strat: '', phase: 'p1', role: '', sheet: null, view: 'guide' };
+const S = { fights: [], fid: '', f: null, ctx: null, strat: '', phase: 'p1', role: '', sheet: null, tea: null, view: 'guide' };
 
 /** Localize the written guide and its game names. */
 const tx = (v) => (v ? loc(v[lang()] ?? v.en) : '');
@@ -444,7 +445,7 @@ function render() {
   const phase = phaseData();
   S.phase = phase.id;
   const roles = [['', esc(t('sv.all'))], ...ROLES.map((r) => [r, `<b>${esc(t('role.' + r))}</b>`])];
-  const canPlan = S.fid === 'dsr' && S.strat === 'lpdu';
+  const canPlan = ['dsr', 'tea'].includes(S.fid) && S.strat === 'lpdu';
   if (!canPlan) S.view = 'guide';
   const mitsheet = S.view === 'mitsheet';
   const tabs = canPlan ? field(tx(LABELS.section), seg('view', [['guide', esc(tx(LABELS.guide))], ['mitsheet', 'Mitsheet']], S.view)) : '';
@@ -458,10 +459,11 @@ function render() {
   if (mitsheet) {
     controlsSize.disconnect();
     root.innerHTML = controls + '<div id="ms-root"></div>';
-    S.sheet ??= loadSheet(new URLSearchParams());
-    if (S.role) S.sheet.slot = S.role;
-    mountSheet(root.querySelector('#ms-root'), f, lang(), S.sheet, (s) => {
-      S.sheet = s;
+    const tea = S.fid === 'tea', key = tea ? 'tea' : 'sheet';
+    S[key] ??= (tea ? loadTea : loadSheet)(new URLSearchParams());
+    if (S.role) S[key].slot = S.role;
+    (tea ? mountTea : mountSheet)(root.querySelector('#ms-root'), f, lang(), S[key], (s) => {
+      S[key] = s;
       S.role = s.slot;
       if (s.phase !== 'all') S.phase = s.phase;
       writeHash();
@@ -511,11 +513,12 @@ function readHash() {
   }
   S.role = ROLES.includes(p.get('role')) ? p.get('role') : '';
   S.view = p.get('view') === 'mitsheet' ? 'mitsheet' : 'guide';
-  if (S.view === 'mitsheet' || (S.fid === 'dsr' && p.has('party'))) S.sheet = loadSheet(p);
+  if (S.fid === 'tea') { if (S.view === 'mitsheet') S.tea = loadTea(p); }
+  else if (S.view === 'mitsheet' || (S.fid === 'dsr' && p.has('party'))) S.sheet = loadSheet(p);
   return { mech: p.get('mech'), at: p.get('at'), event: p.get('event') };
 }
 function writeHash(mech, at) {
-  const p = S.view === 'mitsheet' ? sheetParams(S.sheet) : new URLSearchParams({ fight: S.fid, strat: S.strat, phase: S.phase });
+  const p = S.view === 'mitsheet' ? (S.fid === 'tea' ? teaParams(S.tea) : sheetParams(S.sheet)) : new URLSearchParams({ fight: S.fid, strat: S.strat, phase: S.phase });
   if (S.view === 'guide' && S.fid === 'dsr' && S.strat === 'lpdu' && S.sheet) {
     for (const [key, value] of sheetParams(S.sheet)) {
       if (!['view', 'role'].includes(key)) p.set(key, value);
