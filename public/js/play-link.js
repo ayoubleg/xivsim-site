@@ -51,14 +51,17 @@ export function playLink(page, language, source = page.search) {
 
 // A guide can be opened on a public server or a private mirror. Resolve its
 // own combat archive even if the first catalog entry is the audio add-on.
-export function practiceLink(page, language, packs, { fight, phase, mech, strat, seat, tanks, jobs }) {
+export function practiceLink(page, language, packs, { fight, phase, mech, strat, seat, tanks, jobs, loose = false }) {
   const source = new URLSearchParams(page.search);
   const links = (packs ?? []).filter(p => !p.audio && p.fight === fight &&
     typeof p.url === 'string' && /^\/files\/[\w.-]+\.xpk$/i.test(p.url));
   const preferPublic = source.get('packs') === 'public';
   const selected = links.find(p => !!p.public === preferPublic) || links[0];
   const q = new URLSearchParams({ lang: language, server: relayFor(page, source.get('server')) });
-  if (selected) {
+  if (loose) {
+    if (!['dsr', 'tea'].includes(fight)) return playLink(page, language, q);
+    q.set('pack', '/packs/' + fight);
+  } else if (selected) {
     q.set('pack', selected.url);
     q.set('packs', selected.public ? 'public' : 'full');
   } else if (packs == null && /^[\w-]+$/.test(fight)) {

@@ -416,7 +416,8 @@ const field = (label, body) => `<div><div class="sv-lab">${esc(label)}</div>${bo
 
 let catalog;
 function practiceLink(mech) {
-  return guideLink(location, lang(), catalog, {
+  return guideLink(location, lang(), catalog?.packs, {
+    loose: catalog?.profile === 'public',
     fight: S.fid, phase: phaseData().id, mech: mech.key, strat: S.strat, seat: S.role,
     jobs: S.sheet?.party,
   });
@@ -598,7 +599,7 @@ window.addEventListener('hashchange', async () => {
 
 (async function init() {
   await header('strats');
-  catalog = await site().then(info => info.packs).catch(() => null);
+  catalog = await site().catch(() => null);
   applyTexts();
   document.title = 'xivsim - ' + t('sv.title');
   try {

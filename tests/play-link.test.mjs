@@ -51,6 +51,16 @@ const packs = [
 ];
 const practice = {fight:'tea',phase:'p2',mech:'j_kick',strat:'lpdu',seat:'h2'};
 
+test('public practice links keep the selected mechanic using the static fight directory', () => {
+  const page = new URL('https://sim.test/strats.html?packs=full');
+  for (const fight of ['tea', 'dsr']) {
+    const url = new URL(practiceLink(page, 'fr', [], { ...practice, fight, loose:true }), page);
+    assert.equal(url.searchParams.get('pack'), '/packs/' + fight);
+    assert.equal(url.searchParams.get('mech'), practice.mech);
+    assert.equal(url.searchParams.has('packs'), false);
+  }
+});
+
 test('a practice link uses the public archive when it is the only one available', () => {
   const page = new URL('http://127.0.0.1:8183/strats.html?server=ws://127.0.0.1:9120&join=AAAA&local=1');
   const q = new URL(practiceLink(page, 'fr', packs, practice), page);
