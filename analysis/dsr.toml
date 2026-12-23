@@ -1,0 +1,660 @@
+# DSR • LPDU. References: packs/dsr/phases/*/mechanics, params.toml, docs/tech/dsr-fflogs.md.
+# A "phase" here is a journal slot: 1..4, 5 Rewind, 6 Thordan II, 7 Dragons, 8 Dragon King.
+# As in tea.toml, only a resolved attack can fail. A no_hit with when_status requires an
+# existing debuff on its victim. repeat_hit looks for two hits on one player in one wave.
+# packet = true requires distinct packets for concurrent helpers or proof of a real gaze hit.
+# "also" groups the game's variants of one check; the finding keeps the actual hit ID.
+[fflogs]
+encounters = [1065, 1076] # FF Logs worldData.zones, Endwalker (45), Dawntrail (59)
+invulnerabilities = [30, 43, 3638, 16152] # Hallowed Ground, Holmgang, Living Dead, Superbolide
+
+# DSR LPDU Mitsheet, level 90. site/tools/gen_names.py fetches these alongside
+# the sample names so all four clients see the skill names from the game.
+[names]
+actions = [
+  17, 22, 30, 40, 43, 44, 124, 131, 133, 140, 185, 186, 188,
+  199, 204, 2887, 3540, 3541, 3552, 3569, 3571, 3583, 3585, 3587, 3595, 3600,
+  3601, 3606, 3613, 3614, 3634, 3636, 3638, 4240, 4241, 7382, 7385, 7388, 7393,
+  7405, 7408, 7432, 7434, 7439, 7444, 7531, 7533, 7535, 7537, 7549, 7560, 7561,
+  8324, 16012, 16014, 16140, 16148, 16152, 16160, 16464, 16471, 16534, 16536, 16538, 16543,
+  16545, 16553, 16556, 16557, 16558, 16559, 16889, 17105, 24283, 24284, 24285, 24290, 24291,
+  24292, 24294, 24296, 24298, 24299, 24300, 24301, 24302, 24303, 24305, 24310, 24311, 24318,
+  25746, 25751, 25754, 25758, 25857, 25861, 25862, 25867, 25868, 25873, 25874, 25875,
+]
+
+[ignore]
+actions = [500000, 870, 872, 28531, 28532, 25531, 26416, 26811, 27938, 27946]
+action_names = ["Attack", "attack", "Combined DoTs"]
+# Weakness, Brink of Death, short forced incapacitations and ordinary elemental vulnerabilities.
+statuses = [43, 44, 149, 2278, 2903, 2941, 2945, 2946, 2998, 3165, 3480]
+
+# P1 Ward. Several attacks return in P2, Rewind and Death of the Heavens.
+[[rule]]
+kind = "no_hit"
+action = "AID_EMPTY_DIMENSION"
+pack_text = "dsr-p1-fail-empty-dimension"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_FULL_DIMENSION"
+pack_text = "dsr-p1-fail-full-dimension"
+
+[[rule]]
+kind = "targets"
+action = "AID_HOLY_SHIELD_BASH"
+max = 1
+pack_text = "dsr-p1-fail-bash"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_HOLY_SHIELD_BASH"
+phases = [2]
+non_tank = true
+pack_text = "dsr-p2-fail-bash-holder"
+
+[[rule]]
+kind = "targets"
+action = "AID_HOLY_BLADEDANCE_AOE"
+max = 1
+pack_text = "dsr-p1-fail-bladedance"
+
+[[rule]]
+kind = "targets"
+action = "AID_HEAVENSBLAZE"
+min = 7
+max = 7
+pack_text = "dsr-p1-fail-blaze-out"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_HYPERDIMENSIONAL_SLASH_ICON"
+also = [25582] # cone on the unmarked group
+window_ms = 700
+pack_text = "dsr-p1-fail-laser"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_DIMENSIONAL_TORSION"
+pack_text = "dsr-p1-death-torsion"
+
+[[rule]]
+kind = "fail_action"
+action = "AID_DIMENSIONAL_PURGATION"
+pack_text = "dsr-p1-fail-purgation"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_SHINING_BLADE"
+also = [25570] # Sanctity
+pack_text = "dsr-p1-fail-blade-path"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_BRIGHT_FLARE"
+pack_text = "dsr-p1-fail-flare"
+
+[[rule]]
+kind = "targets"
+action = "AID_EXECUTION"
+max = 1
+pack_text = "dsr-p1-fail-execution"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_HOLY_CHAIN"
+pack_text = "dsr-p1-fail-chain"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_HEAVENSFLAME_AOE"
+window_ms = 700
+pack_text = "dsr-p1-fail-spread"
+
+# Pure of Heart, both timelines. Skyblind hits are the ground puddles, not the status.
+[[rule]]
+kind = "no_hit"
+action = "AID_PLANAR_PRISON_AOE"
+
+[[rule]]
+kind = "targets"
+action = "AID_BRIGHTWING"
+packet = true
+max = 1
+pack_text = "dsr-p1-fail-brightwing"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_BRIGHTWING"
+when_status = "skyblind"
+pack_text = "dsr-p1-fail-brightwing"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_SKYBLIND"
+pack_text = "dsr-p1-fail-skyblind"
+
+# P2 Strength, Sanctity, meteors. The same buster, rings and gazes recur in P5.
+[[rule]]
+kind = "no_hit"
+action = "AID_ASCALONS_MERCY_CONCEALED_AOE"
+pack_text = "dsr-p2-fail-mercy"
+
+[[rule]]
+kind = "targets"
+action = "AID_ASCALONS_MIGHT"
+max = 1
+pack_text = "dsr-p2-fail-might"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_ASCALONS_MIGHT"
+when_status = "slashing_down"
+allow_invuln = true
+pack_text = "dsr-p2-fail-might-resdown"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_SPIRAL_THRUST"
+pack_text = "dsr-p2-fail-spiral"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_HEAVY_IMPACT_HIT1"
+also = [25559, 25560, 25561, 25562]
+pack_text = "dsr-p2-fail-heavy"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_LIGHTNING_STORM_AOE"
+window_ms = 700
+pack_text = "dsr-p2-fail-storm"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_DIMENSIONAL_COLLAPSE_AOE"
+pack_text = "dsr-p2-fail-collapse"
+
+[[rule]]
+kind = "fail_action"
+action = "AID_ETERNAL_CONVICTION"
+pack_text = "dsr-p2-fail-tower"
+
+[[rule]]
+kind = "targets"
+action = "AID_DRAGONS_RAGE_AOE"
+min = 5
+pack_text = "dsr-p2-fail-rage"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_SKYWARD_LEAP_P2"
+window_ms = 700
+pack_text = "dsr-p2-fail-leap"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_DRAGONS_GAZE_AOE"
+also = [25554] # Dragon's Glory
+packet = true
+pack_text = "dsr-p2-fail-gaze"
+
+[[rule]]
+kind = "targets"
+action = "AID_SACRED_SEVER"
+min = 4
+pack_text = "dsr-p2-fail-sever"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_SACRED_SEVER"
+window_ms = 1999 # sanctity.rhai: strictly less than two seconds between two hits
+pack_text = "dsr-p2-fail-sever-twice"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_HEAVENS_STAKE_AOE"
+also = [28592] # donut
+pack_text = "dsr-p2-fail-stake"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_HIEMAL_STORM_AOE"
+window_ms = 700
+pack_text = "dsr-p2-fail-ice"
+
+[[rule]]
+kind = "fail_action"
+action = "AID_HOLY_IMPACT"
+pack_text = "dsr-p2-fail-impact"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_BROAD_SWING_AOE"
+pack_text = "dsr-p2-fail-broad"
+
+# P3 Dive from Grace and the four numbered towers.
+[[rule]]
+kind = "targets"
+action = "AID_AUTO_ATTACK_P3"
+max = 1
+pack_text = "dsr-p3-fail-auto"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_GNASHING_WHEEL"
+pack_text = "dsr-p3-fail-wheel-out"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_LASHING_WHEEL"
+pack_text = "dsr-p3-fail-wheel-in"
+
+[[rule]]
+kind = "targets"
+action = "AID_EYE_OF_THE_TYRANT"
+min = 4
+pack_text = "dsr-p3-fail-eye"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_DARK_HIGH_JUMP"
+also = [26383, 26384]
+window_ms = 700
+pack_text = "dsr-p3-fail-dive-double"
+
+[[rule]]
+kind = "fail_action"
+action = "AID_DARKDRAGON_DIVE_FAIL"
+pack_text = "dsr-p3-fail-tower-none"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_DARKDRAGON_DIVE"
+when_status = "fire_resistance_down"
+pack_text = "dsr-p3-fail-tower-debuff"
+
+[[rule]]
+kind = "targets"
+action = "AID_DARKDRAGON_DIVE1"
+packet = true
+min = 1
+max = 1
+pack_text = "dsr-p3-fail-tower4"
+
+[[rule]]
+kind = "targets"
+action = "AID_DARKDRAGON_DIVE2"
+packet = true
+min = 2
+max = 2
+pack_text = "dsr-p3-fail-tower4"
+
+[[rule]]
+kind = "targets"
+action = "AID_DARKDRAGON_DIVE3"
+packet = true
+min = 3
+max = 3
+pack_text = "dsr-p3-fail-tower4"
+
+[[rule]]
+kind = "targets"
+action = "AID_DARKDRAGON_DIVE4"
+packet = true
+min = 4
+max = 4
+pack_text = "dsr-p3-fail-tower4"
+
+[[rule]]
+kind = "targets"
+action = "AID_GEIRSKOGUL"
+max = 1 # the pack allows the player who aimed the line to take it
+packet = true
+pack_text = "dsr-p3-fail-geir"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_DRACHENLANCE_AOE"
+pack_text = "dsr-p3-fail-lance"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_SOUL_TETHER"
+window_ms = 700
+allow_invuln = true
+pack_text = "dsr-p3-fail-soul-both"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_SOUL_TETHER"
+non_tank = true
+pack_text = "dsr-p3-fail-soul-nontank"
+
+# P4 Eyes. Orb explosions (failure IDs) must not be confused with ordinary pops.
+[[rule]]
+kind = "fail_action"
+action = "AID_FLARE_STAR_FAIL"
+pack_text = "dsr-p4-fail-orb-burst"
+
+[[rule]]
+kind = "fail_action"
+action = "AID_FLARE_NOVA_FAIL"
+pack_text = "dsr-p4-fail-orb-burst"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_FLARE_STAR"
+also = [26817]
+when_status = "fangbound"
+pack_text = "dsr-p4-fail-orb-blue"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_FLARE_STAR"
+also = [26817]
+when_status = "fire_resistance_down"
+pack_text = "dsr-p4-fail-orb-twice"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_MIRAGE_DIVE_AOE"
+when_status = "piercing_resistance_down"
+pack_text = "dsr-p4-fail-dive-twice"
+
+[[rule]]
+kind = "targets"
+action = "AID_MIRAGE_DIVE_AOE"
+packet = true
+max = 1
+pack_text = "dsr-p4-fail-dive-splash"
+
+# Rewind. A begincast of Pierce is normal, a completed cast is not.
+[[rule]]
+kind = "fail_action"
+action = "AID_PIERCE"
+pack_text = "dsr-inter-fail-pierce"
+
+# P5 Wrath and Death of the Heavens.
+[[rule]]
+kind = "no_hit"
+action = "AID_TWISTING_DIVE"
+pack_text = "dsr-p5-fail-dive"
+
+[[rule]]
+kind = "targets"
+action = "AID_SPIRAL_PIERCE"
+max = 1
+packet = true
+pack_text = "dsr-p5-fail-pierce"
+
+[[rule]]
+kind = "targets"
+action = "AID_SKYWARD_LEAP_P5"
+max = 1
+pack_text = "dsr-p5-fail-leap"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_TWISTER"
+pack_text = "dsr-p5-fail-twister"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_ASCALONS_MERCY_REVEALED_AOE"
+window_ms = 700
+pack_text = "dsr-p5-fail-mercy"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_ALTAR_FLARE_AOE"
+pack_text = "dsr-p5-fail-altar"
+
+[[rule]]
+kind = "targets"
+action = "AID_LIQUID_HEAVEN"
+max = 1
+pack_text = "dsr-p5-fail-liquid-drop"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_CAUTERIZE1"
+also = [27534]
+pack_text = "dsr-p5-fail-cauterize"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_CHAIN_LIGHTNING_AOE"
+pack_text = "dsr-p5-fail-lightning"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_SPEAR_OF_THE_FURY_P5"
+pack_text = "dsr-p5-fail-d-spear"
+
+[[rule]]
+kind = "expiry"
+status = "doom"
+pack_text = "dsr-p5-fail-d-doom"
+
+# P6 Double dragons.
+[[rule]]
+kind = "no_hit"
+action = "AID_SWIRLING_BLIZZARD"
+pack_text = "dsr-p6-fail-swirl"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_FLAME_BREATH"
+window_ms = 700
+pack_text = "dsr-p6-fail-wyrm-twice"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_ICE_BREATH"
+window_ms = 700
+pack_text = "dsr-p6-fail-wyrm-twice"
+
+[[rule]]
+kind = "targets"
+action = "AID_DARK_ORB"
+also = [27962]
+min = 2
+max = 2
+pack_text = "dsr-p6-fail-orb-alone"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_DARK_ORB"
+also = [27962]
+non_tank = true
+pack_text = "dsr-p6-fail-orb-extra"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_DARK_BREATH"
+also = [27964]
+pack_text = "dsr-p6-fail-glow-cone"
+
+[[rule]]
+kind = "targets"
+action = "AID_STAGGERING_BREATH"
+max = 1
+pack_text = "dsr-p6-fail-stagger"
+
+[[rule]]
+kind = "targets"
+action = "AID_MORTAL_VOW_APPLY"
+max = 1
+pack_text = "dsr-p6-fail-vow-spread"
+
+[[rule]]
+kind = "targets"
+action = "AID_MORTAL_VOW_PASS"
+max = 1 # the transferring player is not among the hits
+pack_text = "dsr-p6-fail-vow-many"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_MORTAL_VOW_PASS"
+when_status = "mortal_atonement"
+pack_text = "dsr-p6-fail-vow-atoned"
+
+[[rule]]
+kind = "targets"
+action = "AID_AKH_AFAH_N_AOE"
+also = [27970]
+min = 4
+pack_text = "dsr-p6-fail-akh-small"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_AKH_AFAH_N_AOE"
+also = [27970]
+window_ms = 700
+pack_text = "dsr-p6-fail-akh-both"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_HALLOWED_WINGS_AOE_LEFT"
+also = [27944]
+pack_text = "dsr-p6-fail-wings"
+
+[[rule]]
+kind = "targets"
+action = "AID_HALLOWED_PLUME"
+max = 1
+packet = true
+pack_text = "dsr-p6-fail-plume-hit"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_HALLOWED_PLUME"
+non_tank = true
+pack_text = "dsr-p6-fail-plume-target"
+
+# Cauterize is lethal in Wings/Wroth but required in the lanes after Wyrmsbreath 2.
+[[rule]]
+kind = "no_hit"
+action = "AID_CAUTERIZE_N"
+also = [27967]
+phases = [7]
+before = 131.4
+pack_text = "dsr-p6-fail-cauterize"
+
+# Boiling and Freezing transform shortly before the hit. Read the original assignment
+# three seconds before the snapshot, while it is still visible in the debuff stream.
+[[rule]]
+kind = "no_hit"
+action = "AID_CAUTERIZE_N"
+when_status = "boiling"
+lookback_ms = 3000
+pack_text = "dsr-p6-fail-caut2-boiling"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_CAUTERIZE_H"
+when_status = "freezing"
+lookback_ms = 3000
+pack_text = "dsr-p6-fail-caut2-freezing"
+
+[[rule]]
+kind = "targets"
+action = "AID_AKH_MORN_FIRST"
+also = [27975]
+min = 8
+alive = true
+pack_text = "dsr-p6-fail-morn"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_FLAME_BLAST"
+pack_text = "dsr-p6-fail-flame-blast"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_HOT_WING_AOE"
+also = [27950]
+pack_text = "dsr-p6-fail-hot"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_SPREADING_FLAMES"
+pack_text = "dsr-p6-fail-flames-spread"
+
+[[rule]]
+kind = "targets"
+action = "AID_ENTANGLED_FLAMES"
+min = 2
+packet = true
+pack_text = "dsr-p6-fail-flames-alone"
+
+[[rule]]
+kind = "repeat_hit"
+action = "AID_ENTANGLED_FLAMES"
+window_ms = 700
+pack_text = "dsr-p6-fail-flames-both"
+
+[[rule]]
+kind = "fail_action"
+action = "AID_ENTANGLED_PYRE" # 29741, arena-wide failure with Damage Down, distinct from 29740
+
+# P7 The Dragon King. Giga damage is unavoidable: raw damage is not a proximity verdict.
+[[rule]]
+kind = "no_hit"
+action = "AID_FLAMES_OF_ASCALON"
+pack_text = "dsr-p7-fail-flames"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_ICE_OF_ASCALON"
+pack_text = "dsr-p7-fail-ice"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_EXAFLARES_EDGE_FIRST"
+also = [28061]
+pack_text = "dsr-p7-fail-exaflare"
+
+[[rule]]
+kind = "targets"
+action = "AID_TRINITY_AOE1"
+also = [28064, 28065]
+max = 1
+pack_text = "dsr-p7-fail-trinity-hit"
+
+[[rule]]
+kind = "no_hit"
+action = "AID_TRINITY_AOE3"
+when_status = "trinity_vuln"
+pack_text = "dsr-p7-fail-trinity-vuln"
+
+# Damage snapshots alone cannot reveal which independent resistance charges remain.
+# Require the log's explicit stack count and the corresponding Trinity impact.
+[[rule]]
+kind = "status_cap"
+action = "AID_TRINITY_AOE1"
+also = [28064, 28065]
+statuses = ["trinity_light", "trinity_dark"]
+max = 2
+pack_text = "dsr-p7-fail-trinity-stacks"
+
+[[rule]]
+kind = "targets"
+action = "AID_AKH_MORNS_EDGE_AOE_FIRST_NORMAL1"
+# Both Akh Morn's Edge and Morn Afah's Edge use the same tower capacity.
+# A lethal Morn Afah soak is expected and is not an avoidable hit.
+also = [29453, 29454, 28054, 28055, 29455, 29456, 29457, 28208]
+packet = true
+max = 6
+pack_text = "dsr-p7-fail-tower-full"
+
+[[rule]]
+kind = "fail_action"
+action = "AID_AKH_MORNS_EDGE_AOE_FAIL"
+pack_text = "dsr-p7-fail-tower-empty"
+
+[[rule]]
+kind = "fail_action"
+action = "AID_MORN_AFAHS_EDGE_FAIL"
+alive = true # The helpers can still fire a final wave after the last KO.
+pack_text = "dsr-p7-fail-morn-empty"

@@ -1,16 +1,31 @@
 // Reads the reference run of the bots (site/data/<fight>.json) for the strat page: where everybody is at a time, which
 // debuffs and head markers each player carries, and the ground zones (sizes of the pack, phases/pN/params.toml).
-// Pure (no DOM), tested under Node. The texts and the steps of each mechanic are in p1.js .. p4.js.
+// Pure (no DOM), tested under Node. Step times are local to the journal phase, including DSR's intermission.
+import { T } from './text.js';
+import { groupBotSpots } from '../arena.js';
+import { DSR_DEBUFFS, DSR_MARKS, dsrMarker } from './dsr/badges.js';
+export { T };
 
 export const ROLES = ['t1', 't2', 'h1', 'h2', 'm1', 'm2', 'r1', 'r2'];
-/** A text in the four languages of the site (fr, en, de, ja): all four are required, the page falls back to English. */
-export const T = (fr, en, de, ja) => ({ fr, en, de, ja });
 export const GROUPS = { tanks: ['t1', 't2'], healers: ['h1', 'h2'], sup: ['t1', 't2', 'h1', 'h2'], melee: ['m1', 'm2'], ranged: ['r1', 'r2'], dps: ['m1', 'm2', 'r1', 'r2'] };
 
 const rad = (compassDeg) => ((compassDeg - 90) * Math.PI) / 180;
 /** Angle (radians, atan2(south, east)) from a to b. */
 export const toward = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 export const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/** Match a replay moment within its mechanic. Missing time opens the section heading. */
+export function nearestStep(mech, at, event) {
+  if (at == null || at === '' || !Number.isFinite(Number(at))) return -1;
+  const match = (s) => s.events?.includes(Number(event));
+  const specific = event && mech.steps.some(match);
+  let best = -1;
+  for (const [i, step] of mech.steps.entries()) {
+    if (specific && !match(step)) continue;
+    if (best < 0 || Math.abs(step.t - at) < Math.abs(mech.steps[best].t - at)) best = i;
+  }
+  return best;
+}
 
 // Debuffs of the pack (logical names of ids.toml): short label drawn on the player, tone, and what it asks.
 const NISI = ['α', 'β', 'γ', 'δ'];
@@ -59,8 +74,11 @@ const CAPS = { 2: { nisi: 161.1, judgment: 161.1 }, 1: { throttle: 99.5 } };
 
 export function context(fight) {
   const run = fight.reference;
+  const dsr = fight.id === 'dsr';
+  const debuffs = dsr ? DSR_DEBUFFS : DEBUFFS;
+  const markers = dsr ? DSR_MARKS : MARKS;
   const statusKey = new Map();
-  for (const [key, ids] of Object.entries(fight.ids.status)) ids.forEach((id, i) => { if (id && DEBUFFS[key] && !statusKey.has(id)) statusKey.set(id, [key, i]); });
+  for (const [key, ids] of Object.entries(fight.ids.status)) ids.forEach((id, i) => { if (id && debuffs[key] && !statusKey.has(id)) statusKey.set(id, [key, i]); });
   if (statusKey.get(695)) statusKey.set(695, ['phys_vuln', 0]);
   const aid = fight.ids.action;
   const phaseOf = new Map(run.phases.map((p) => [p.phase, p]));
@@ -151,15 +169,25 @@ export function context(fight) {
     if (statusCache.has(key)) return statusCache.get(key);
     const out = Object.fromEntries(ROLES.map((r) => [r, new Map()]));
     for (const s of run.statuses) {
-      if (s.phase !== phase || s.t > t + 0.06 || !out[s.tgt]) continue;
+      if (s.phase !== phase || s.t > t + (dsr ? 0 : 0.06) || !out[s.tgt]) continue;
       const k = statusKey.get(s.sid);
       if (!k) continue;
-      const [name, variant] = k;
+      let [name, variant] = k;
+      // Physical Vulnerability Up is shared by the dive towers and the third Trinity hit.
+      if (dsr && s.sid === 2940) name = phase === 8 ? 'trinity_vuln' : 'physical_vulnerability_up';
       let end = s.t + (s.dur || 0);
-      if ((s.dur || 0) > 9000) end = ENDS[phase]?.find(([a]) => Math.abs(a - s.t) < 0.2)?.[1] ?? s.t;
-      end = Math.min(end, CAPS[phase]?.[name] ?? Infinity);
-      if (t < end - 0.01) out[s.tgt].set(name, { key: name, variant, sid: s.sid });
-      else out[s.tgt].delete(name);
+      if (dsr) {
+        // The journal records removals (eye swaps, cleanses) in pull time. Trinity
+        // resistance stacks have separate timers, even when the first one drops.
+        if (s.end != null && s.sid !== 3135 && s.sid !== 3136) end = s.end - phaseOf.get(phase).pt0;
+      } else {
+        if ((s.dur || 0) > 9000) end = ENDS[phase]?.find(([a]) => Math.abs(a - s.t) < 0.2)?.[1] ?? s.t;
+        end = Math.min(end, CAPS[phase]?.[name] ?? Infinity);
+      }
+      if (t < end - (dsr ? 0.005 : 0.01)) {
+        const stacks = dsr && (s.sid === 3135 || s.sid === 3136) ? (out[s.tgt].get(name)?.stacks || 0) + 1 : 1;
+        out[s.tgt].set(name, { key: name, variant, sid: s.sid, stacks });
+      } else out[s.tgt].delete(name);
     }
     const res = Object.fromEntries(ROLES.map((r) => [r, [...out[r].values()]]));
     statusCache.set(key, res);
@@ -170,6 +198,11 @@ export function context(fight) {
     const out = Object.fromEntries(ROLES.map((r) => [r, []]));
     for (const m of run.headmarkers) {
       if (m.phase !== phase || m.t > t + 0.06 || !out[m.tgt]) continue;
+      if (dsr) {
+        const key = dsrMarker(m, t);
+        if (key) out[m.tgt].push({ key, variant: 0 });
+        continue;
+      }
       if (m.icon >= 79 && m.icon <= 86) { if (t < 181) out[m.tgt].push({ key: 'lc', variant: m.icon - 78 }); continue; }
       const k = ICONS[m.icon];
       if (k && t < m.t + k[1]) out[m.tgt].push({ key: k[0], variant: 0 });
@@ -177,7 +210,7 @@ export function context(fight) {
     return out;
   }
 
-  return { at, phaseOf };
+  return { at, phaseOf, debuffs, markers };
 }
 
 /** The roles a "who" entry of a step designates: a list, a group name, a function of the context, or null (the rest). */
@@ -191,19 +224,41 @@ export function rolesOf(sel, c) {
 /** Compass bearing (degrees, 0 = north, clockwise) of the point seen from the centre of the arena. */
 export const bearing = (pt) => ((Math.atan2(pt[0] - 100, 100 - pt[1]) * 180) / Math.PI + 360) % 360;
 
+/** Keep the individual coordinates for zones and arrows. Prefer the actual
+ * LPDU point if it is unambiguous after rounding the reference positions. */
+export function stackGroups(players, targets = []) {
+  const spots = ROLES.filter((r) => players[r].alive).map((r) => ({ role: r, at: players[r].at }));
+  return groupBotSpots(spots).filter((g) => g.members.length > 1).map(({ members, at }) => {
+    const known = targets.filter((p) => members.every((q) => dist(p, q.at) <= 0.21));
+    const target = known.length && known.every((p) => dist(p, known[0]) === 0) ? known[0] : at;
+    return { roles: members.map((b) => b.role), at: target };
+  });
+}
+
 /**
  * Everything one step of a mechanic shows. Optional fields of a step, besides its texts, zones and who:
  * - draw: the draw of the pull decides who stands where: no role is brought forward, and `cases` (a list of
  *   [label, text], or a function of the context) says what each possible case does;
  * - statusAt: time of the debuffs and markers shown; put(c): positions shown instead of the run's;
  * - movers: the only roles whose movement is drawn; north(c): angle of the new relative north;
- * - labels(c): words on the arena; disc(c): text and colour of a player's disc; zoom: waymark to enlarge.
+ * - labels(c): words on the arena; disc(c): text and colour of a player's disc; zoom: waymark or 'Center';
+ * - npcs(c): override live facings when a hit uses the direction locked at cast start.
+ * - individual: keep all players distinct when they are moving independently.
  */
 export function buildStep(ctx, mech, step, previous) {
   const base = ctx.at(mech.phase, step.t);
   const put = step.put ? step.put(base) : {};
   const players = Object.fromEntries(ROLES.map((r) => [r, put[r] ? { ...base.players[r], at: put[r] } : base.players[r]]));
   const c = { ...base, players, p: (role, tm = step.t) => (tm === step.t ? players[role].at : base.p(role, tm)) };
+  let stacks = [];
+  // Keep the Nisi assignments and numbered waiting pairs individually
+  // readable. The TEA guide's P2 stops at Gavel.
+  if (!step.individual && (c.fight.id === 'dsr' || (c.fight.id === 'tea' && mech.phase !== 2 && !step.disc))) {
+    const phase = c.fight.phases.find((p) => p.journal_phase === mech.phase);
+    const points = c.fight.strats.lpdu.phases[phase.id].points || {};
+    const targets = Object.values(points).filter((p) => p.frame === 'xiv').map((p) => p.at);
+    stacks = stackGroups(players, [phase.arena?.center ?? [100, 100], ...targets]);
+  }
   const shownAt = step.statusAt === undefined ? c : ctx.at(mech.phase, step.statusAt);
   const taken = new Set();
   const who = (step.who || []).map(([sel, text]) => {
@@ -219,9 +274,10 @@ export function buildStep(ctx, mech, step, previous) {
   const extra = step.badges ? step.badges(c) : {};
   for (const r of ROLES) {
     badges[r] = [
-      ...shownAt.marks[r].filter((m) => !(extra[r] || []).some((x) => x[0] === m.key)).map((m) => badge(MARKS[m.key], 'mark:' + m.key, m.variant, null)),
-      ...(extra[r] || []).map((x) => badge(MARKS[x[0]], 'mark:' + x[0], x[1], null)),
-      ...shownAt.debuffs[r].map((d) => badge(DEBUFFS[d.key], d.key, d.variant, d.sid)),
+      ...shownAt.marks[r].filter((m) => !(extra[r] || []).some((x) => x[0] === m.key)).map((m) => badge(ctx.markers[m.key], 'mark:' + m.key, m.variant, null)),
+      ...(extra[r] || []).map((x) => badge(ctx.markers[x[0]], 'mark:' + x[0], x[1], null)),
+      ...shownAt.debuffs[r].filter((d) => !ctx.debuffs[d.key].until || shownAt.t < ctx.debuffs[d.key].until)
+        .map((d) => badge(ctx.debuffs[d.key], d.key, d.variant, d.sid, d.stacks)),
     ];
   }
   const from = step.from === undefined ? previous?.t : step.from;
@@ -233,17 +289,17 @@ export function buildStep(ctx, mech, step, previous) {
     }
   }
   const hide = step.hide || [];
-  const npcs = c.npcs.filter((n) => !hide.includes(n.id.split('#')[0]));
+  const npcs = (step.npcs ? step.npcs(c) : c.npcs).filter((n) => !hide.includes(n.id.split('#')[0]));
   const cases = (typeof step.cases === 'function' ? step.cases(c) : step.cases || []).map(([label, text]) => ({ label, text }));
   return {
-    t: step.t, players, npcs, areas, lines, badges, moves, who, cases, draw: !!step.draw, zoom: step.zoom || null,
+    t: step.t, players, stacks, npcs, areas, lines, badges, moves, who, cases, draw: !!step.draw, zoom: step.zoom || null,
     north: step.north ? step.north(c) : null,
     labels: step.labels ? step.labels(c) : [],
     discs: step.disc ? step.disc(c) : {},
   };
 }
 
-function badge(def, id, variant, sid) {
+function badge(def, id, variant, sid, stacks = 1) {
   const short = typeof def.s === 'function' ? T(def.s(variant), def.s(variant), def.s(variant), def.s(variant)) : def.s;
-  return { id: typeof def.s === 'function' ? `${id}:${variant}` : id, short, tone: def.tone, desc: def.d, sid };
+  return { id: typeof def.s === 'function' ? `${id}:${variant}` : id, short, tone: def.tone, desc: def.d, sid, stacks };
 }

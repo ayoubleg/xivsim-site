@@ -224,10 +224,12 @@ export function sameSecond(steps) {
  *  happens more than 5 s before the first of them. */
 function firstFault(v) {
   const broken = v.steps.findIndex((s) => s.rows.some((r) => r.notes.some((n) => n.bad)));
-  const dead = v.steps.findIndex((s) => s.rows.some((r) => r.died));
+  // Some mechanics require a sacrifice. Keep those deaths visible in the replay.
+  const unexpected = (r) => r.died && r.bad;
+  const dead = v.steps.findIndex((s) => s.rows.some(unexpected));
   const i = dead >= 0 && (broken < 0 || v.steps[broken].ts - v.steps[dead].ts > 5000) ? dead : broken;
   if (i < 0) return null;
-  const faulted = v.steps[i].rows.filter((r) => (i === broken ? r.notes.some((n) => n.bad) : r.died));
+  const faulted = v.steps[i].rows.filter((r) => (i === broken ? r.notes.some((n) => n.bad) : unexpected(r)));
   return { step: i, rows: faulted.map((r) => ({ id: r.id, notes: r.notes.filter((n) => n.bad), died: i !== broken })) };
 }
 

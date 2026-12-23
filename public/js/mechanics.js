@@ -349,12 +349,84 @@ function solve(view, fight, roles) {
   return out;
 }
 
+// DSR has one full LPDU reference. Its effect snapshots give the exact impact
+// positions, without interpolating across a jump or knockback. Match on the
+// observed assignment, never on a player's proximity to a random bot.
+const DSR_COMPARABLE = new Set([
+  25369, 25543, 25549, 26388, 26385, 26391, 26392, 26393, 26394, 26817, 26815,
+  27953, 27970, 27972, 28065, 29452, 29453, 29454,
+]);
+
+// In Strength the three knights each strike through the centre. The unused
+// diameter is safe. Its letter end is G2's side, the opposite end is G1's.
+// Establish the axis from the knights, independently of where players stood.
+function strengthAxis(dashes) {
+  if (dashes?.length !== 3) return null;
+  const free = new Set([0, 1, 2, 3]);
+  for (const point of dashes) {
+    if (!point?.every(Number.isFinite) || Math.abs(dist(point, CENTRE) - 23) > 1) return null;
+    const slot = Math.atan2(point[0] - 100, 100 - point[1]) * 4 / Math.PI;
+    if (Math.abs(slot - Math.round(slot)) > 0.1) return null;
+    free.delete((Math.round(slot) + 4) % 4);
+  }
+  return free.size === 1 ? [...free][0] : null;
+}
+
+export function dsrSpots(fight, roles) {
+  const run = fight.reference;
+  const effects = (run?.effects || []).filter((e) => DSR_COMPARABLE.has(e.aid));
+  return (phase, s) => {
+    const { aid, pt, hit } = s;
+    if (!DSR_COMPARABLE.has(aid) || !hit.length || run?.strat !== 'lpdu') return [];
+    const fx = effects.filter((e) => e.phase === phase && e.aid === aid && Math.abs(e.t - pt) < 1.5);
+    if (!fx.length) return [];
+    let turn = 0;
+    if (aid === 25549) {
+      const axis = strengthAxis(s.dashes);
+      if (phase !== 2 || axis === null || !Number.isInteger(run.draws?.p2_safe_line)) return [];
+      turn = axis - run.draws.p2_safe_line;
+    }
+    // Both Rewind and P1 have four waves of Brightwing. Only a complete
+    // pair of the right role can be compared to its LPDU bait positions.
+    if (aid === 25369 && (fx.length !== 2 || hit.length !== 2 || !hit.every((id) => fx.some((e) => e.targets.includes(roles[id]))))) return [];
+    if ([25543, 27953, 28065].includes(aid) && hit.length !== 1) return [];
+    // Compare Akh Afah by the dragon that actually hit the player. A party
+    // can label its two groups differently from the guessed seats.
+    const split = aid === 27970 || aid === 27972;
+    if (split && (hit.length !== 4 || new Set(hit.map((id) => roles[id]?.[0]).filter(Boolean)).size !== 4)) return [];
+    // P7: the three towers turn with the boss and the sword changes the
+    // required distance from centre. Skip 6/1/1 and mismatched swords.
+    const edge = aid >= 29452 && aid <= 29454;
+    if (edge && (hit.length !== (aid === 29454 ? 2 : 3) || !s.sword ||
+        !run.effects.some((e) => e.phase === phase && e.aid === s.sword && Math.abs(e.t - pt) < 1.5))) return [];
+    const seats = fx.flatMap((e) => e.targets.map((role, i) => ({ role, origin: e.from, place: e.at?.[i] })));
+    const out = [];
+    for (const player of hit) {
+      const role = roles[player];
+      if (!role) continue;
+      const candidate = seats.find((b) => (split || aid === 25543 || aid === 27953)
+        ? b.role[0] === role[0] : b.role === role);
+      if (!candidate?.place) continue;
+      const { origin, place } = candidate;
+      // Tower and orb assignments depend on the draw. Require the report
+      // and the reference to agree on their physical origin too.
+      if (edge || [26385, 26391, 26392, 26393, 26394, 26815, 26817].includes(aid)) {
+        const source = s.origins.get(player);
+        if (!source?.every(Number.isFinite) || !origin || dist(source, origin) > 1.5) continue;
+      }
+      out.push({ player, ...rotate({ at: place.slice(0, 2), facing: (place[2] - 90) * Math.PI / 180 }, turn) });
+    }
+    return out;
+  };
+}
+
 /** (view of js/phases.js, t: seconds of the pull) -> [{ player, at: [x, y], facing (radians) }] for the moment of the
  *  view at that time; empty when the strat's spots for it cannot be reproduced. */
 export function botPlaces(pull, fight, result) {
   const done = new WeakMap();
   return (view, t) => {
     if (!view?.steps?.length) return [];
+    if (fight.id === 'dsr') return view.steps.filter((s) => s.t === t).flatMap((s) => s.spots || []);
     if (!done.has(view)) done.set(view, solve(view, fight, result.roles));
     let n = 0;
     view.steps.forEach((s, i) => { if (Math.abs(s.t - t) < Math.abs(view.steps[n].t - t)) n = i; });

@@ -89,6 +89,9 @@ def parse_table(text):
             bind = {"none": True}
         elif d := re.fullmatch(r"k\(KeyCode::(\w+)\)", default):
             bind = {"code": d[1], "mods": []}
+        elif d := re.fullmatch(r'k\(if cfg!\(target_arch = "wasm32"\) \{ KeyCode::(\w+) \} else \{ KeyCode::(\w+) \}\)', default):
+            # Preserve the desktop binding for existing readers. The browser may reserve that key.
+            bind = {"code": d[2], "mods": [], "web": {"code": d[1], "mods": []}}
         elif d := re.fullmatch(r"km\(KeyCode::(\w+), ([A-Z |]+)\)", default):
             mods = [x.strip() for x in d[2].split("|")]
             if any(x not in MOD_LABELS for x in mods):
@@ -233,7 +236,10 @@ def export(root=None, extract=None, site=None):
     if unknown:
         raise FormatError(f"{KEYS_RS}: category without a label: {unknown}")
 
-    quoted = set(re.findall(r"\{((?:ui|x)-[a-z0-9-]+)\}", read(site, PAGE_TEXTS)))
+    texts = read(site, PAGE_TEXTS)
+    quoted = set(re.findall(r"\{((?:ui|x)-[a-z0-9-]+)\}", texts))
+    # The settings tables use the simulator's own label as the row key.
+    quoted.update(re.findall(r"['\"]setting\.(ui-[a-z0-9-]+)['\"]\s*:", texts))
     # the labels the page's code quotes itself
     quoted |= {"ui-cap-esc", "ui-cap-enter", "ui-kn-tab"}
     quoted |= {f"ui-lang-{lang}" for lang in layouts.values()}
@@ -241,13 +247,17 @@ def export(root=None, extract=None, site=None):
     for key in sorted(quoted):
         labels[key] = per_lang(key[2:], extractor, EXTRACT_LOCALES) if key.startswith("x-") else per_lang(key)
 
+    def key_names(bind):
+        return {i: {l: key_text(bind, l, layout, names, app) for l in LANGS} for i, layout in columns}
+
     return {
         "format": 1,
         "layouts": [{"id": i, "lang": layouts.get(i)} for i, _ in columns],
         "categories": [{"id": c, "label": per_lang(key)} for c, key in cats],
         "actions": [{
             "id": a["id"], "cat": a["cat"], "rebind": a["rebind"], "mouse": "mouse" in a["bind"], "label": per_lang(a["label"]),
-            "keys": {i: {l: key_text(a["bind"], l, layout, names, app) for l in LANGS} for i, layout in columns},
+            "keys": key_names(a["bind"]),
+            **({"webKeys": key_names(a["bind"]["web"])} if "web" in a["bind"] else {}),
         } for a in acts],
         "pad": [{"id": i, "buttons": b} for i, b in PAD_ROWS],
         "labels": labels,

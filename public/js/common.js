@@ -1,6 +1,7 @@
 // Shared helpers of the site pages: language (English base, French beside it), header, pack data.
 // Pages are plain ES modules, no build step.
 import { nameIndex, localizeNames } from './names.js';
+import { playLink, siteLink } from './play-link.js';
 
 const LANG_KEY = 'xivsim.site.lang';
 // Look of the site (js/theme.js applies it before the first paint); separate from the sim's own "Interface" setting.
@@ -127,14 +128,14 @@ function setTheme(id) {
   localStorage.setItem(THEME_KEY, id);
 }
 
-/** Header with the navigation, the theme and language switches and the lock button. `page` = play | strats | analyze | download | docs. */
+/** Header with the navigation, the theme and language switches and the lock button. `page` = home | strats | analyze | download | docs. */
 export async function header(page) {
   const el = document.querySelector('header.site');
   if (!el) return;
-  const links = [['play', '/'], ['strats', '/strats.html'], ['analyze', '/analyze.html'], ['download', '/download.html'], ['docs', '/docs.html']];
+  const links = [['play', playLink(location, lang())], ['strats', '/strats.html'], ['analyze', '/analyze.html'], ['download', '/download.html'], ['docs', '/docs.html']];
   el.innerHTML = `
-    <a class="brand" href="/">xivsim</a>
-    <nav aria-label="Site">${links.map(([k, href]) => `<a href="${href}"${k === page ? ' aria-current="page"' : ''}>${esc(t('nav.' + k))}</a>`).join('')}</nav>
+    <a class="brand" href="${esc(siteLink(location, '/'))}"><img src="/replay.svg" width="32" height="32" alt="">xivsim</a>
+    <nav aria-label="Site">${links.map(([k, href]) => `<a data-nav="${k}" href="${esc(k === 'play' ? href : siteLink(location, href))}"${k === page ? ' aria-current="page"' : ''}>${esc(t('nav.' + k))}</a>`).join('')}</nav>
     <span class="grow"></span>
     <span class="badge" id="profile-badge"></span>
     <div class="langs themes" role="group" aria-label="${esc(t('nav.theme'))}" title="${esc(t('nav.theme'))}">${THEMES.map(([id, name]) => `<button type="button" data-theme-pick="${id}" aria-pressed="${id === theme()}">${name}</button>`).join('')}</div>
@@ -155,6 +156,7 @@ export async function header(page) {
   }
   try {
     const info = await site();
+    el.dataset.profile = info.profile;
     el.querySelector('#profile-badge').textContent = t(info.profile === 'private' ? 'nav.private' : 'nav.public');
     el.querySelector('#logout-form').hidden = info.profile !== 'private';
   } catch (_) { /* the page reports its own loading errors */ }
@@ -193,6 +195,12 @@ export function fight(id) {
 export function packText(f, key) {
   if (!key) return '';
   return loc(f.texts?.[lang()]?.[key] ?? f.texts?.en?.[key] ?? key);
+}
+
+export function phaseLabel(fight, phase) {
+  if (!phase) return '';
+  if (phase.number) return `P${phase.number}`;
+  return phase.label && fight ? packText(fight, phase.label) : phase.id;
 }
 
 /** Name of a job in the current language from the English name FF Logs gives ("DarkKnight"), else that name. */

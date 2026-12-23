@@ -27,3 +27,8 @@ export function simRoot() {
   if (isMono) return mono;
   throw new Error('XIVSIM_ROOT is not set (checkout of the xivsim repository). Copy .env.example to .env and fill it in.');
 }
+
+export function toolsRoot() {
+  return process.env.XIVSIM_TOOLS_ROOT || dotenv(path.join(site, '.env')).XIVSIM_TOOLS_ROOT ||
+    (isMono ? mono : path.resolve(simRoot(), '..', 'xivsim-tools'));
+}

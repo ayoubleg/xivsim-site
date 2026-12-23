@@ -14,7 +14,7 @@ test('every listed sample exists, is anonymized and names its fight', () => {
   }
 });
 
-test('a fight without a sample keeps its own empty group', () => {
-  const groups = sampleGroups([{ id: 'tea' }, { id: 'dsr' }]);
-  assert.deepEqual(groups.map((g) => [g.id, g.samples.length]), [['tea', SAMPLES.tea.length], ['dsr', 0]]);
+test('sample groups follow the fight list, including fights with no samples', () => {
+  const groups = sampleGroups([{ id: 'dsr' }, { id: 'other' }, { id: 'tea' }]);
+  assert.deepEqual(groups.map((g) => [g.id, g.samples.length]), [['dsr', SAMPLES.dsr.length], ['other', 0], ['tea', SAMPLES.tea.length]]);
 });

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>xivsim - log analysis</title>
@@ -9,7 +11,8 @@
   <link rel="stylesheet" href="/css/theme-ffxiv.css">
   <script src="/js/theme.js"></script>
   <style>
-    tr.pick { cursor: pointer; }
+    tr.pick, .p4-arena [data-actor] { cursor: pointer; }
+    .p4-arena [data-actor]:hover text { text-decoration: underline; }
     tr.pick:hover td, tr.pick[aria-selected="true"] td { background: var(--panel-2); }
     tr[data-bad] td:first-child { box-shadow: inset 3px 0 0 #ff4d4d; }
     #arena, .p4-arena { width: 100%; aspect-ratio: 1; display: block; }
@@ -19,14 +22,54 @@
     @media (max-width: 860px) { .split, .p4-split { grid-template-columns: minmax(0, 1fr); } }
     progress { width: 100%; }
     .pull-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+    .source { grid-template-columns: minmax(0, 1fr); }
+    .source > *, .pull-row select { min-width: 0; }
+    #sample-pick { flex: 1 1 16rem; width: auto; min-width: 0; max-width: 32rem; }
+    #h-sum, #status, #arena-guide, #p4 .seg button { overflow-wrap: anywhere; }
     .p4-chips { display: flex; flex-wrap: wrap; gap: 4px 18px; background: var(--panel-2); border-radius: var(--radius); padding: 8px 12px; }
     .p4-tag { display: inline-block; font-size: 12px; padding: 1px 6px; margin: 1px 0; border-radius: 4px; color: var(--c); border: 1px solid var(--c); }
     .p4-bots { display: flex; margin-top: 6px; }
+    :is(#p4, #findings) .status-icon {
+      display: inline-block; vertical-align: middle; position: relative; width: 21px; height: 28px;
+      padding: 0; min-height: 0; border: 0; border-radius: 0; box-shadow: none; cursor: help;
+      background: transparent url('/status.png') no-repeat; background-size: 168px auto;
+    }
+    :is(#p4, #findings) .status-icon b { position: absolute; bottom: -1px; right: 0; color: white; text-shadow: 0 1px 3px black, 0 0 2px black; }
+    #status-tip { position: fixed; max-width: min(320px, 85vw); z-index: 20; pointer-events: none; border: 1px solid var(--accent);
+      border-radius: 5px; background: var(--panel); padding: 5px 10px; font-size: 14px; box-shadow: 0 4px 12px #0008; }
+    #p4 .review { margin-bottom: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .review .audit-head, .review-diver { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .review .audit-head { font-size: 14px; }
+    .review .review-diver { gap: 3px; }
+    .review .review-wave { padding: 5px 8px; border-left: 3px solid transparent; background: var(--panel-2); }
+    .review .review-wave.current, .audit-table .current { background: #eab85912; border-color: var(--accent); }
+    .review .review-alt { color: var(--accent); }
+    .review .drop-alert { background: #fa5c5012; color: #ffaba2; padding: 5px 8px; border-left: 3px solid #ff7364; font-size: 14px; }
+    #p4 button.rewatch, #p4 button.job-link { padding: 3px 6px; font-size: 13px; min-height: 25px; box-shadow: none; }
+    #p4 button.rewatch[aria-pressed=true] { border-color: var(--accent); }
+    #p4 button.job-link { font: bold 13px var(--font, sans-serif); text-transform: none; border: 0; background: transparent; padding: 2px; }
+    #p4 .role-tank { color: #87baff; }
+    #p4 .role-heal, #p4 .role-healer { color: #8cda96; }
+    #p4 .role-dps { color: #ff9486; }
+    #p4 .audit-table .comet-path { display: inline-block; vertical-align: middle; width: .68rem; height: .68rem; margin-right: 4px; border-radius: 50%; }
+    #p4 button.job-link:hover, #p4 button.job-link[aria-pressed=true] { text-decoration: underline; background: var(--panel-3); }
+    #p4 .audit-table :is(td,th) { padding: 3px 6px; font-size: 13px; white-space: normal; vertical-align: middle; }
+    .comet-map, .drop-map { pointer-events: none; }
+    .comet-map text, .drop-map text { font: bold 1.33px system-ui; paint-order: stroke; stroke: #081220; stroke-width: .34px; text-anchor: middle; dominant-baseline: central; }
+    @media (min-width: 861px) { .p4-split.with-comets { grid-template-columns: minmax(340px, 1.1fr) minmax(0, 1fr); } }
+    @media (max-width: 560px) {
+      #p4 .audit-table :is(td,th) { font-size: 12px; padding: 3px; }
+      #p4 .audit-table th { overflow-wrap: anywhere; letter-spacing: 0; }
+      #p4 .audit-table button.job-link { font-size: 12px; padding: 1px; }
+    }
     /* a wide table or a long button must scroll or wrap inside its panel, never widen the page */
     #result, #p4 { grid-template-columns: minmax(0, 1fr); }
     #result > *, #p4 > *, .split > * { min-width: 0; }
     #p4 .seg { flex-wrap: wrap; }
     #p4 .seg button { white-space: normal; text-align: left; }
+    #seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px 16px; }
+    #seats label { display: flex; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+    #seats select { width: auto; }
   </style>
 </head>
 <body>
@@ -36,15 +79,16 @@
     <p class="lead" data-i18n="an.lead"></p>
     <p class="note" id="soon" hidden></p>
 
-    <section class="panel stack" aria-labelledby="h-src">
-      <h2 id="h-src" data-i18n="an.source"></h2>
+    <section class="panel stack source" aria-labelledby="h-src">
+      <div class="row"><h2 id="h-src" data-i18n="an.source"></h2><span class="small muted" id="supported"></span></div>
       <label><span data-i18n="an.link"></span>
         <input type="url" id="link" placeholder="https://www.fflogs.com/reports/…#fight=12" autocomplete="off" spellcheck="false"></label>
       <div id="fight-row" hidden><label for="pull" data-i18n="an.pull"></label>
+        <div class="seg" id="report-groups" role="group" style="flex-wrap:wrap;margin:6px 0"></div>
         <div class="pull-row"><button type="button" id="prev" data-i18n-aria="an.prev">‹</button><select id="pull"></select><button type="button" id="next" data-i18n-aria="an.next">›</button></div></div>
       <div class="row">
-        <button type="button" class="primary" id="go" data-i18n="an.go"></button>
-        <button type="button" id="sample" data-i18n="an.sample"></button>
+        <button type="button" class="primary" id="go" data-i18n="an.go" disabled></button>
+        <button type="button" id="sample" data-i18n="an.sample" hidden></button>
         <select id="sample-pick" data-i18n-aria="an.sample.pick" hidden></select>
       </div>
       <progress id="progress" max="6" value="0" hidden></progress>
@@ -79,8 +123,14 @@
     </section>
 
     <div id="result" hidden style="margin-top:16px" class="stack">
-      <div class="row"><h2 id="h-sum"></h2></div>
+      <div class="row"><h2 id="h-sum"></h2><span class="badge" id="sum-strat"></span><span id="sum-outcome" class="small"></span></div>
       <p class="note warn" id="sample-note" hidden></p>
+      <p class="note warn" id="partial-note" hidden></p>
+      <details class="panel" id="seat-box" hidden>
+        <summary data-i18n="an.seats"></summary>
+        <p class="small muted" style="margin:8px 0" data-i18n="an.seats.help"></p>
+        <div id="seats"></div>
+      </details>
       <section class="panel stack" id="p4"></section>
       <section class="panel stack">
         <details id="others">
@@ -90,6 +140,7 @@
             <div>
               <svg id="arena" viewBox="76 76 48 48" role="img" data-i18n-aria="an.arena.label"></svg>
               <p class="small muted" id="arena-note"></p>
+              <a id="arena-guide" class="small" hidden></a>
             </div>
           </div>
         </details>

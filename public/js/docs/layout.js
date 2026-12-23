@@ -5,6 +5,7 @@
 // Blocks: ['h3', key] ['p', key] ['note', key] ['warn', key] ['ul', [keys]] ['ol', [keys]]
 //         ['table', { head: [keys], rows: [[cell keys]] }]  (a cell starting with "=" is written as it is, as code)
 //         ['keys'] (the bindings of the sim)  ['pad'] (the pad rows)  ['fixed'] (keys that cannot be rebound)
+//         ['settings', [sim label ids]] (one localized explanation per menu row)
 
 export const SECTIONS = [
   {
@@ -19,7 +20,7 @@ export const SECTIONS = [
       ['h3', 'start.first'],
       ['ol', ['start.first.1', 'start.first.2', 'start.first.3', 'start.first.4']],
       ['h3', 'start.install', 'install'],
-      ['ol', ['start.install.1', 'start.install.2', 'start.install.3']],
+      ['ol', ['start.install.1', 'start.install.2', 'start.install.3', 'start.install.4']],
       ['h3', 'start.unix', 'unix'],
       ['ul', ['start.unix.1', 'start.unix.2', 'start.unix.3', 'start.unix.4']],
       ['h3', 'start.password'],
@@ -35,7 +36,8 @@ export const SECTIONS = [
       ['h3', 'start.trouble'],
       ['table', { head: ['col.problem', 'col.fix'], rows: [
         ['trouble.webgpu', 'trouble.webgpu.fix'], ['trouble.soon', 'trouble.soon.fix'], ['trouble.nofile', 'trouble.nofile.fix'],
-        ['trouble.lost', 'trouble.lost.fix'],
+        ['trouble.lost', 'trouble.lost.fix'], ['trouble.silent', 'trouble.silent.fix'], ['trouble.slow', 'trouble.slow.fix'],
+        ['trouble.nocache', 'trouble.nocache.fix'], ['trouble.nofolder', 'trouble.nofolder.fix'],
       ] }],
     ],
   },
@@ -77,10 +79,10 @@ export const SECTIONS = [
       ['ul', ['feat.timeline.1', 'feat.timeline.2', 'feat.timeline.3']],
       ['h3', 'feat.ui'],
       ['ul', ['feat.ui.1', 'feat.ui.2', 'feat.ui.3']],
-      ['h3', 'feat.settings'],
-      ['ul', ['feat.settings.1', 'feat.settings.2', 'feat.settings.3']],
+      ['h3', 'feat.browse'],
+      ['p', 'feat.browse.text'],
       ['h3', 'feat.multi'],
-      ['ul', ['feat.multi.1', 'feat.multi.2', 'feat.multi.3', 'feat.multi.4']],
+      ['ul', ['feat.multi.1', 'feat.multi.2', 'feat.multi.3', 'feat.multi.4', 'feat.multi.5', 'feat.multi.6']],
       ['warn', 'feat.multi.server'],
       ['h3', 'feat.analysis'],
       ['p', 'feat.analysis.text'],
@@ -98,6 +100,70 @@ export const SECTIONS = [
     ],
   },
   {
+    id: 'settings',
+    blocks: [
+      ['p', 'settings.intro'],
+      ['p', 'settings.storage'],
+      ['h3', 'settings.general', 'general'],
+      ['settings', ['ui-set-lang', 'ui-set-scale', 'ui-vid-theme', 'ui-vid-plate', 'ui-vid-target-ring',
+        'ui-set-telegraph', 'ui-set-kb-layout', 'ui-set-keys-open', 'ui-party-title', 'ui-pause-layout', 'ui-pause-debug',
+        'ui-set-auto-updates', 'ui-update-check']],
+      ['h3', 'settings.practice', 'practice'],
+      ['settings', ['ui-set-immortal-players', 'ui-set-immortal-bots', 'ui-set-pack-options']],
+      ['ul', ['settings.dsr', 'settings.tea']],
+      ['h3', 'settings.files', 'sources'],
+      ['settings', ['ui-gf-dir', 'ui-gf-overlay', 'ui-gf-fallback']],
+      ['h3', 'feat.gfx', 'graphics'],
+      ['p', 'settings.quality'],
+      ['settings', ['ui-vid-q-0', 'ui-vid-q-1', 'ui-vid-q-2', 'ui-vid-q-3']],
+      ['h3', 'settings.image', 'image'],
+      ['settings', ['ui-vid-quality', 'ui-vid-reflections', 'ui-vid-character-light', 'ui-vid-detail',
+        'ui-vid-shadows', 'ui-vid-level-shadows', 'ui-vid-glare', 'ui-vid-density', 'ui-vid-aa', 'ui-vid-sharpen']],
+      ['h3', 'settings.room', 'room'],
+      ['settings', ['ui-vid-decor', 'ui-vid-fog', 'ui-vid-sky', 'ui-vid-clouds', 'ui-vid-shafts', 'ui-vid-water',
+        'ui-vid-lights', 'ui-vid-decor-anim', 'ui-vid-level-fx']],
+      ['h3', 'settings.display', 'display'],
+      ['settings', ['ui-vid-fps-limit', 'ui-vid-vsync', 'ui-vid-mode', 'ui-vid-size', 'ui-vid-overview',
+        'ui-vid-zoom-limits', 'ui-vid-latency', 'ui-vid-scale', 'ui-vid-upscale']],
+      ['h3', 'settings.fps', 'fps'],
+      ['settings', ['ui-vid-fps-counter', 'ui-vid-fps-position', 'ui-vid-fps-size', 'ui-vid-fps-color']],
+      ['h3', 'feat.sound', 'sound'],
+      ['settings', ['ui-vid-sound', 'ui-vid-volume', 'ui-vid-music', 'ui-vid-music-volume', 'ui-vid-ambience-volume']],
+      ['p', 'settings.audio'],
+    ],
+  },
+  {
+    id: 'creator',
+    blocks: [
+      ['p', 'creator.intro'],
+      ['h3', 'creator.open'],
+      ['ol', ['creator.open.1', 'creator.open.2', 'creator.open.3']],
+      ['h3', 'creator.list'],
+      ['ul', ['creator.list.1', 'creator.list.2', 'creator.list.3']],
+      ['h3', 'creator.edit'],
+      ['ul', ['creator.edit.1', 'creator.edit.2', 'creator.edit.3', 'creator.edit.4', 'creator.edit.5']],
+      ['p', 'creator.preview'],
+      ['h3', 'creator.import'],
+      ['ul', ['creator.import.1', 'creator.import.2', 'creator.import.3', 'creator.import.4', 'creator.import.5']],
+      ['h3', 'creator.grey'],
+      ['ul', ['creator.grey.1', 'creator.grey.2', 'creator.grey.3', 'creator.grey.4']],
+      ['h3', 'creator.share', 'looks'],
+      ['ul', ['creator.share.1', 'creator.share.2', 'creator.share.3', 'creator.share.4', 'creator.share.5']],
+    ],
+  },
+  {
+    id: 'web',
+    blocks: [
+      ['p', 'web.intro'],
+      ['h3', 'web.needs'],
+      ['ul', ['web.needs.1', 'web.needs.2', 'web.needs.3']],
+      ['h3', 'web.load'],
+      ['ul', ['web.load.1', 'web.load.2', 'web.load.3', 'web.load.4', 'web.load.5']],
+      ['h3', 'web.diff'],
+      ['ul', ['web.diff.1', 'web.diff.2', 'web.diff.3']],
+    ],
+  },
+  {
     id: 'packs',
     blocks: [
       ['h3', 'pack.what'],
@@ -107,6 +173,8 @@ export const SECTIONS = [
       ['p', 'pack.why.text'],
       ['h3', 'pack.prepare'],
       ['ol', ['pack.prepare.1', 'pack.prepare.2', 'pack.prepare.3']],
+      ['h3', 'pack.direct', 'direct'],
+      ['ul', ['pack.direct.1', 'pack.direct.2', 'pack.direct.3', 'pack.direct.4']],
       ['h3', 'pack.window', 'extract'],
       ['ul', ['pack.window.1', 'pack.window.2', 'pack.window.3', 'pack.window.4']], // the window numbers its own steps
       ['p', 'pack.window.note'],
@@ -143,11 +211,12 @@ export const FIXED = [
 /** Every text key the page needs, without the "docs." prefix, from the structure above and the exported data. */
 export function textKeys(help) {
   const keys = new Set(['title', 'pagetitle', 'lead', 'toc', 'nodata', 'col.action', 'col.what', 'col.rebind', 'rebind.yes', 'rebind.no', 'layout.note',
-    'layout.other', 'col.keys', 'col.pad', 'pad.LS', 'pad.RS', 'pad.DPAD', 'col.layout']);
+    'layout.other', 'layout.desktop', 'layout.web', 'col.keys', 'col.pad', 'pad.LS', 'pad.RS', 'pad.DPAD', 'col.layout']);
   for (const s of SECTIONS) {
     keys.add(`sec.${s.id}`);
     for (const [kind, arg] of s.blocks) {
       if (['h3', 'p', 'note', 'warn'].includes(kind)) keys.add(arg);
+      else if (kind === 'settings') for (const id of arg) keys.add(`setting.${id}`);
       else if (kind === 'ul' || kind === 'ol') for (const k of arg) keys.add(k);
       else if (kind === 'table') for (const k of [...arg.head, ...arg.rows.flat()]) if (!k.startsWith('=')) keys.add(k);
     }

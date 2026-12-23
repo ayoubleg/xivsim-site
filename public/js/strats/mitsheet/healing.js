@@ -1,0 +1,23 @@
+import { T } from '../text.js';
+
+export const haurchefant = T('Haurchefant', 'Haurchefant', 'Haurchefant', 'オルシュファン');
+export const vow = T('DPS avec le Serment', 'DPS with Mortal Vow', 'DPS mit Schwur', '滅殺の誓いを持つDPS');
+export const both = T('Les deux tanks', 'Both tanks', 'Beide Tanks', 'タンク2人');
+export const top = T('Remonte le groupe avant le coup.', 'Top the party before the hit.', 'Gruppe vor dem Treffer vollheilen.', '着弾前に全員のHPを戻す。');
+export const topTank = T('Tank à pleine vie avant l’impact.', 'Top the tank before the hit.', 'Tank vor dem Treffer vollheilen.', '着弾前にタンクのHPを全快に。');
+export const dots = T('Surveille le DoT après le passage des dragons.', 'Watch the DoT after the charges.', 'Nach den Anstürmen auf den DoT achten.', '突進後のDoTに注意。');
+export const lastAuto = T('Remonte le WAR avant l’auto qui suit Holmgang.', 'Heal WAR before the auto after Holmgang.', 'Krieger nach Holmgang vor dem Auto heilen.', 'ホルム終了後のAA前に戦士を回復。');
+export const available = T('Dès que disponible.', 'As soon as ready.', 'Sobald bereit.', 'リキャスト次第。');
+export const ifNeeded = T('Si nécessaire.', 'If needed.', 'Bei Bedarf.', '必要時。');
+export const during = T('Pendant les impacts.', 'During the hits.', 'Während der Treffer.', '連続着弾中。');
+export const afterOne = T('Après le premier impact.', 'After hit one.', 'Nach dem ersten Treffer.', '1発目の後。');
+export const afterTwo = T('Après le deuxième impact.', 'After hit two.', 'Nach dem zweiten Treffer.', '2発目の後。');
+export const afterAuto = T('Juste après la deuxième auto.', 'Right after the second auto.', 'Direkt nach dem zweiten Auto.', '2回目のAA直後。');
+export const self = T('Soigne-toi aussi avant ta Trinité.', 'Heal yourself for your Trinity too.', 'Auch dich für dein Trinity heilen.', '次のトリニティに備え自分も回復。');
+export const downtime = T('Pendant la transition.', 'During downtime.', 'In der Pause.', 'ボス不在中。');
+export const beforeBleedEnds = T('Quand il reste 3 s ou moins au second saignement.', 'When the second bleed has 3 s or less left.', 'Wenn die zweite Blutung noch höchstens 3 s läuft.', '2回目の出血が残り3秒以下で。');
+export const afterBleed = T('Attends la fin du second saignement.', 'Wait for the second bleed to expire.', 'Ende der zweiten Blutung abwarten.', '2回目の出血が切れてから。');
+export const afterProteans = T('Après les cônes.', 'After the cones.', 'Nach den Kegeln.', '扇範囲の後。');
+export const between = T('Entre les partages.', 'Between the stacks.', 'Zwischen den Gruppentreffern.', '頭割りの合間。');
+export const ifMissed = T('Si un joueur a raté le bouclier.', 'If someone missed the shield.', 'Für Spieler ohne Schild.', 'バリアが漏れた人に。');
+export const unused = T('Si le CD est disponible.', 'If the cooldown is ready.', 'Wenn der CD bereit ist.', '使用可能なら。');

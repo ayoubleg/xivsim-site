@@ -20,6 +20,8 @@ strategy viewer shows the tables only (`--no-reference`).
 
 Serving: the pages are served by the Worker or the local Python server of
 [xivsim-server](https://github.com/ayoubleg/xivsim-server), which reads this folder through `XIVSIM_SITE_ROOT`.
+Its public profile links to GitHub Releases. Its private profile lists authenticated downloads.
+The optional name generator uses `XIVSIM_TOOLS_ROOT` for [xivsim-tools](https://github.com/ayoubleg/xivsim-tools).
 
 ## Related repositories
 

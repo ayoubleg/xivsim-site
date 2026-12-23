@@ -10,6 +10,11 @@ const sacraments = (c, tm) => SAC_CLONES.map((id) => { const n = c.n(id, tm); re
 const spread = (c) => ROLES.map((r) => c.circle(c.p(r), 6, 'danger', T('Réprobation individuelle (6 y)', 'Individual Reprobation (6 y)', 'Einzelstrafe (6 Yalm)', '個の断罪（6ヤルム）')));
 const stackName = T('Réprobation collective (6 y, 4 minimum)', 'Collective Reprobation (6 y, 4 minimum)', 'Kollektivstrafe (6 Yalm, mindestens 4)', '群の断罪（6ヤルム、最低4人）');
 const centroid = (c, roles) => roles.reduce((s, r) => [s[0] + c.p(r)[0] / roles.length, s[1] + c.p(r)[1] / roles.length], [0, 0]);
+// Use the actual west group after Optical Sight flexes, and the seat selected at the Grace cast.
+const opticalWest = (c) => c.fx('COL_REPRO').find((e) => c.p(e.targets[0])[0] < 100).targets;
+const graceTarget = (c) => c.fight.reference.casts
+  .filter((e) => e.phase === c.phase && e.aid === c.fight.ids.action.AID_IG && Math.abs(e.t + e.cast - c.t) < 0.6)
+  .map((e) => e.tgt);
 /** Where the forced march of The Final Word takes a follower: 20 y towards the light beacon / away from the dark one. */
 const march = (c) => {
   const lb = c.p(c.has('contact_regulation')[0]), db = c.p(c.has('escape_detection')[0]);
@@ -72,10 +77,10 @@ const ajSteps = (first, ig, from, label) => [
   {
     t: ig,
     title: T('Peines interdépendantes', 'Irresistible Grace', 'Irresistible Grace', 'Irresistible Grace'),
-    what: T('Stack de tout le groupe sur le MT.', 'Whole-party stack on the MT.', 'Die ganze Gruppe stapelt sich auf dem MT.', 'パーティ全員がMTにスタックする。'),
+    what: T('Restez tous au même point sur la cible de la Grâce, dans la zone libérée par la première vague.', 'Stack directly on the Grace target in the spot cleared by the first wave.', 'Steht in der von der ersten Welle freigegebenen Fläche alle genau auf dem Ziel von Irresistible Grace.', '1波目が終わった場所で、全員がグレースの対象者にぴったり重なる。'),
     why: T('Tous les joueurs doivent être dans la zone.', 'Every player must be in the circle.', 'Alle Spieler müssen im Kreis sein.', '全プレイヤーが範囲内にいなければならない。'),
     zones: (c) => [c.circle(c.fx('IG', ig - 0.6, ig + 0.6)[0].pos, 6, 'stack', T('Peines interdépendantes (6 y)', 'Irresistible Grace (6 y)', 'Irresistible Grace (6 Yalm)', 'Irresistible Grace（6ヤルム）'))],
-    who: [['t1', T('Reste au centre du stack.', 'Stay at the centre of the stack.', 'Im Zentrum des Stacks bleiben.', 'スタックの中心に留まる。')], [null, T('Empile-toi sur le MT.', 'Stack on the MT.', 'Stapel dich auf dem MT.', 'MTにスタックする。')]],
+    who: [[graceTarget, T('Reste en place jusqu’à l’impact.', 'Hold still until the hit.', 'Bleib bis zum Einschlag stehen.', '着弾までその場を動かない。')], [null, T('Superpose-toi à la cible de la Grâce.', 'Stand directly on the Grace target.', 'Stell dich genau auf das Ziel von Irresistible Grace.', 'グレースの対象者と同じ位置に立つ。')]],
   },
 ];
 
@@ -103,7 +108,7 @@ export default [
         who: [[null, T('Laisse la marche se faire ; la balise ne bouge pas.', 'Let the march happen; the beacons stay put.', 'Lass den Marsch geschehen; die Baken bleiben stehen.', '行進に任せる。ビーコンは動かない。')]],
       },
       {
-        t: 32.4, draw: true,
+        t: 32.4, draw: true, individual: true,
         title: T('2e ordre', 'Second order', '2. Befehl', '2回目の命令'),
         what: T('Le second ordre est l’autre ; ce run : « bougez ».', 'The second order is the other one; this run: Motion.', 'Der zweite Befehl ist der andere; dieser Lauf: Bewegung.', '2回目の命令はもう一方。このラン：「行動」。'),
         why: orders,
@@ -113,12 +118,12 @@ export default [
       {
         t: 45.4, from: 36,
         title: T('Visée optique : stacks (deux groupes)', 'Optical Sight: stacks (two groups)', 'Visier: Stacks (zwei Gruppen)', '照準：スタック（2グループ）'),
-        what: T('Groupe ouest : MT, H1, M1, R1. Groupe est : OT, H2, M2, R2. R1 et M2 sont les flex : si les deux marqueurs tombent du même côté, on échange. L’ordre stacks / écartement est aléatoire, le second est toujours l’inverse du premier.', 'West group: MT, H1, M1, R1. East group: OT, H2, M2, R2. R1 and M2 flex: if both markers land in one group, swap. Whether stacks or spread come first is random; the second is always the opposite.', 'Westgruppe: MT, H1, M1, R1. Ostgruppe: OT, H2, M2, R2. R1 und M2 sind flexibel: Liegen beide Marker in einer Gruppe, tauschen. Ob Stacks oder Verteilung zuerst kommt, ist zufällig; das zweite ist immer das Gegenteil.', '西グループ：MT、H1、D1、D3。東グループ：ST、H2、D2、D4。D3とD2は流動：両方のマーカーが同じグループに当たったら入れ替える。スタックと散開のどちらが先かはランダムで、2つ目は必ず逆になる。'),
+        what: T('MT, H1, M1 et R1 à l’ouest. OT, H2, M2 et R2 à l’est. Si les deux marques sont du même côté, son flex (R1 ou M2) échange avec l’autre flex s’il est marqué. Sinon, le marqué le plus proche de l’autre côté fait cet échange. Les stacks et l’écartement peuvent arriver dans les deux ordres.', 'MT, H1, M1 and R1 west. OT, H2, M2 and R2 east. If both marks are on one side and its flex (R1 or M2) is marked, the two flexes swap. Otherwise the marked player nearest the other side swaps with that side’s flex. Stacks and spread can come in either order.', 'MT, H1, M1 und R1 im Westen. OT, H2, M2 und R2 im Osten. Sind beide Marker auf einer Seite und trägt deren Flex (R1 oder M2) einen davon, tauschen die beiden Flex-Spieler. Sonst tauscht der markierte Spieler, der der Gegenseite näher steht, mit deren Flex. Die Reihenfolge von Stack und Verteilung ist zufällig.', '西はMT、H1、D1、D3。東はST、H2、D2、D4。同じ側にマーカーが2つ付いたら、その側の調整役（D3かD2）にマーカーがあれば調整役同士で交代する。なければ反対側に近いマーカー対象者と反対側の調整役が交代。頭割りと散開の順番はランダム。'),
         why: T('4 joueurs au moins par stack ; deux stacks sur un même joueur = mort.', 'At least 4 players per stack; two stacks on one player = death.', 'Mindestens 4 Spieler pro Stack; zwei Stacks auf einem Spieler = Tod.', 'スタックごとに少なくとも4人；1人に2つのスタック＝死亡。'),
         zones: (c) => c.marked('stack', 45).map((r) => c.circle(c.p(r), 6, 'stack', stackName)),
         who: [
-          [['t1', 'h1', 'm1', 'r1'], T('Stack ouest.', 'West stack.', 'Westlicher Stack.', '西のスタック。')],
-          [['t2', 'h2', 'm2', 'r2'], T('Stack est.', 'East stack.', 'Östlicher Stack.', '東のスタック。')],
+          [opticalWest, T('Dans cet exemple, superposez-vous à quatre à l’ouest.', 'In this example, stack all four together west.', 'In diesem Beispiel zu viert im Westen aufeinander stehen.', 'この例では西の4人で重なる。')],
+          [null, T('Dans cet exemple, superposez-vous à quatre à l’est.', 'In this example, stack all four together east.', 'In diesem Beispiel zu viert im Osten aufeinander stehen.', 'この例では東の4人で重なる。')],
         ],
       },
       {
@@ -226,15 +231,15 @@ export default [
       {
         t: 201.8, draw: true,
         title: T('Sacrement en donut', 'Donut Sacrament', 'Donut-Sakrament', 'ドーナツ型の十字の秘蹟'),
-        what: T('Empilez-vous sous le clone indiqué : le donut est sûr au centre.', 'Stack under the indicated clone: the donut is safe in the middle.', 'Stapelt euch unter dem angezeigten Klon: Der Donut ist in der Mitte sicher.', '示された分身の下にスタックする：ドーナツの中心は安全。'),
+        what: T('Rejoignez tous le même point dans le donut, à 5 y du clone vers le centre de l’arène.', 'Stack together inside the donut, 5y from the clone towards the arena centre.', 'Steht im Donut alle auf einem Punkt, 5 Yalm vom Klon in Richtung Arenamitte.', 'ドーナツの内側で、分身から中央へ5mの位置に全員で重なる。'),
         why: T('Être à plus de 8 y du clone tue.', 'Being more than 8 y from the clone kills.', 'Mehr als 8 Yalm vom Klon entfernt zu sein, tötet.', '分身から8ヤルム超離れると死亡する。'),
         zones: (c) => [c.donut(c.fx('RADIANT', 201.5, 202.1)[0].pos, 8, 'danger', T('Sacrement rayonnant (sûr à moins de 8 y)', 'Radiant Sacrament (safe within 8 y)', 'Strahlendes Sakrament (sicher innerhalb von 8 Yalm)', '輝く十字の秘蹟（8ヤルム以内は安全）'))],
         cases: [
-          [T('Clone sûr à l’ouest (ce run)', 'Safe clone west (this run)', 'Sicherer Klon im Westen (dieser Lauf)', '安全な分身は西（このラン）'), T('Tous sous le clone ouest.', 'Everyone under the west clone.', 'Alle unter dem westlichen Klon.', '全員が西の分身の下。')],
-          [T('Clone sûr au sud', 'Safe clone south', 'Sicherer Klon im Süden', '安全な分身は南'), T('Tous sous le clone sud.', 'Everyone under the south clone.', 'Alle unter dem südlichen Klon.', '全員が南の分身の下。')],
-          [T('Clone sûr à l’est', 'Safe clone east', 'Sicherer Klon im Osten', '安全な分身は東'), T('Tous sous le clone est.', 'Everyone under the east clone.', 'Alle unter dem östlichen Klon.', '全員が東の分身の下。')],
+          [T('Clone sûr à l’ouest (ce run)', 'Safe clone west (this run)', 'Sicherer Klon im Westen (dieser Lauf)', '安全な分身は西（このラン）'), T('Tous à l’ouest.', 'Stack west.', 'Im Westen sammeln.', '西で集合。')],
+          [T('Clone sûr au sud', 'Safe clone south', 'Sicherer Klon im Süden', '安全な分身は南'), T('Tous au sud.', 'Stack south.', 'Im Süden sammeln.', '南で集合。')],
+          [T('Clone sûr à l’est', 'Safe clone east', 'Sicherer Klon im Osten', '安全な分身は東'), T('Tous à l’est.', 'Stack east.', 'Im Osten sammeln.', '東で集合。')],
         ],
-        who: [[null, T('Sous le clone indiqué.', 'Under the indicated clone.', 'Unter dem angezeigten Klon.', '示された分身の下。')]],
+        who: [[null, T('Si tu pars du mur opposé, utilise Sprint dès la fin de l’écartement.', 'If starting from the opposite wall, use Sprint as soon as the spread resolves.', 'Stehst du an der gegenüberliegenden Wand, nutze Sprint direkt nach der Verteilung.', '反対側の壁から移動する場合は散開の着弾直後にスプリント。')]],
       },
     ],
   },

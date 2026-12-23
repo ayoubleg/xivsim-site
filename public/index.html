@@ -2,82 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>xivsim</title>
+  <title>XIVSIM</title>
   <link rel="stylesheet" href="/css/site.css">
-  <link rel="stylesheet" href="/css/play.css">
   <link rel="stylesheet" href="/css/theme-ffxiv.css">
+  <link rel="stylesheet" href="/css/home.css">
   <script src="/js/theme.js"></script>
 </head>
 <body>
   <header class="site"></header>
-  <main>
-    <h1 data-i18n="play.title"></h1>
-    <p class="lead" data-i18n="play.lead"></p>
-    <div id="problem"></div>
-    <div class="stage" id="stage">
-    <section class="panel stack mode-panel" data-i18n-aria="play.session">
-      <div class="seg" id="mode" role="group">
-        <button type="button" data-mode="solo" data-i18n="play.mode.solo"></button>
-        <button type="button" data-mode="host" data-i18n="play.mode.host"></button>
-        <button type="button" data-mode="join" data-i18n="play.mode.join"></button>
+  <main class="home">
+    <section class="intro">
+      <div class="summary">
+        <p class="category">TEA <i></i> DSR</p>
+        <h1 data-i18n="home.title"></h1>
+        <p class="description" data-i18n="home.lead"></p>
+        <div class="launch">
+          <a class="button primary" href="/play/" data-launch><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M1 1L11 7 1 13Z"/></svg><span data-i18n="nav.play"></span></a>
+          <a class="button" href="/download.html" data-i18n="nav.download"></a>
+        </div>
       </div>
-      <p class="small muted wide" id="mode-help"></p>
+      <img class="floor" src="/raid.svg" width="600" height="550" alt="">
     </section>
-    <div class="play">
-      <section class="panel stack" id="fight-panel" aria-labelledby="h-fight">
-        <h2 id="h-fight" data-i18n="play.fight"></h2>
-        <div class="pair">
-          <label><span data-i18n="play.fight.pick"></span><select id="fight"></select></label>
-          <label><span data-i18n="play.pack.pick"></span><select id="pack"></select></label>
-        </div>
-        <div>
-          <h3 data-i18n="play.phase"></h3>
-          <div class="seg" id="phase" role="group"></div>
-        </div>
-        <div class="pair">
-          <label><span data-i18n="play.start"></span><select id="start"></select></label>
-          <label><span data-i18n="play.strat"></span><select id="strat"></select></label>
-        </div>
-        <div>
-          <h3 data-i18n="play.role"></h3>
-          <div class="seg" id="role" role="group"></div>
-        </div>
-      </section>
-
-      <section class="panel stack" aria-labelledby="h-settings">
-        <h2 id="h-settings" data-i18n="play.settings"></h2>
-        <div class="pair">
-          <label><span data-i18n="set.theme"></span><select data-set="theme"></select></label>
-          <label><span data-i18n="set.scale"></span><select data-set="scale"></select></label>
-          <label><span data-i18n="set.quality"></span><select data-set="quality"></select></label>
-          <label><span data-i18n="set.decor"></span><select data-set="decor_arena"></select></label>
-          <label><span data-i18n="set.plate"></span><select data-set="plate_role"></select></label>
-        </div>
-        <div class="checks">
-          <label class="check"><input type="checkbox" data-set="immortal_players"> <span data-i18n="set.immortal"></span></label>
-          <label class="check"><input type="checkbox" data-set="immortal_bots"> <span data-i18n="set.immortalBots"></span></label>
-          <label class="check"><input type="checkbox" data-set="timeline_shown"> <span data-i18n="set.timeline"></span></label>
-          <label class="check"><input type="checkbox" data-set="show_fps"> <span data-i18n="set.fps"></span></label>
-        </div>
-        <p class="small muted" data-i18n="set.help"></p>
-      </section>
-
-      <section class="panel launch" data-i18n-aria="play.launch">
-        <label id="nick-row"><span data-i18n="play.nick"></span><input type="text" id="nick" maxlength="20" autocomplete="nickname"></label>
-        <label id="code-row"><span data-i18n="play.code"></span><input type="text" id="code" autocapitalize="characters" autocomplete="off" spellcheck="false" class="mono"></label>
-        <div id="join-pack-row">
-          <h3 data-i18n="play.join.content"></h3>
-          <div class="seg" id="join-pack" role="group"></div>
-        </div>
-        <button type="button" class="primary" id="go"></button>
-        <span class="small muted" id="go-note"></span>
-        <p class="small muted wide"><span id="pack-line"></span> <span data-i18n="play.webgpu"></span></p>
-      </section>
-    </div>
+    <div class="destinations">
+      <a href="/strats.html"><strong data-i18n="nav.strats"></strong><span data-i18n="home.strats"></span></a>
+      <a href="/analyze.html"><strong data-i18n="nav.analyze"></strong><span data-i18n="home.analyze"></span></a>
+      <a href="/docs.html"><strong data-i18n="nav.docs"></strong><span data-i18n="home.help"></span></a>
     </div>
   </main>
-  <script type="module" src="/js/play.js"></script>
+  <script type="module" src="/js/home.js"></script>
 </body>
 </html>

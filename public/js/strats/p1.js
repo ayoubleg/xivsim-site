@@ -7,6 +7,8 @@ import { T, ROLES, toward } from './lib.js';
 const LL = '2C47#0';
 const TORNADOES_A = ['2C49#0', '2C49#1', '2C49#2'], TORNADOES_B = ['2C49#3', '2C49#4', '2C49#5'];
 const DOLLS = ['2C4A#0', '2C4A#1', '2C4A#2', '2C4A#3'];
+// The last stacked positions before dodging the visible cones.
+const STACK_1 = 66.06, STACK_2 = 103.26;
 
 // zones: sizes of phases/p1/params.toml
 const present = (c, ids) => ids.filter((id) => c.npcs.some((n) => n.id === id));
@@ -36,6 +38,24 @@ const sluiceNext = (c, hit) => sluice(c, hit).map((z) => ({ ...z, tone: 'next', 
 
 const holders = (c) => c.near(c.n(LL).at).slice(0, 4);
 const tethers = (c) => DOLLS.filter((id) => c.npcs.some((n) => n.id === id)).map((id) => c.link(c.n(id).at, c.p(c.fight.reference.tethers.find((x) => x.src === id).tgt), 'tether', T('Lien de poupée', 'Doll tether', 'Puppenverbindung', '人形との繋がり')));
+
+/** First show the common bait positions, then the sideways dodge on its own card. */
+function proteanBait(t, tornadoes, north) {
+  return {
+    t, from: null,
+    title: T('Fixer les cônes en deux groupes', 'Bait the cones in two groups', 'Kegel in zwei Gruppen ködern', '2か所に重なって扇を誘導'),
+    what: T('Repérez le côté sans tornade. Superposez-vous sur un seul point par groupe et attendez que les cônes apparaissent.',
+      'Find the side without a tornado. Stack on one spot per group until the cones appear.',
+      'Sucht die Seite ohne Wirbelwind. Bleibt pro Gruppe auf einem Punkt, bis die Kegel erscheinen.',
+      '竜巻のない方角を北とし、扇が見えるまで各グループで1か所に重なる。'),
+    north: (c) => newNorth(c, tornadoes),
+    zones: (c) => [...voids(c, tornadoes), ...proteanAll(c, t)],
+    who: [
+      [north, T('Ensemble au nord relatif.', 'Stack together at relative north.', 'Im relativen Norden sammeln.', '相対北で重なる。')],
+      [null, T('Ensemble au sud relatif.', 'Stack together at relative south.', 'Im relativen Süden sammeln.', '相対南で重なる。')],
+    ],
+  };
+}
 
 export default [
   {
@@ -95,16 +115,18 @@ export default [
     title: T('Vagues protéennes 1', 'Protean Waves 1', 'Proteische Wellen 1', 'プロティアンウェイブ 1'),
     intro: T('Une vague visible sur les 8 joueurs, puis deux vagues invisibles, avec des flaques (Sluice) entre les deux.', 'A visible wave on all 8 players, then two invisible ones, with Sluice puddles in between.', 'Eine sichtbare Welle auf alle 8 Spieler, danach zwei unsichtbare, mit Schleusen-Lachen dazwischen.', '8人全員に見える波が1つ、その後に見えなくなる波が2つ。その間にスルースの水たまりが出る。'),
     steps: [
+      proteanBait(STACK_1, TORNADOES_A, ['h1', 'h2', 'm1', 'm2', 'r1', 'r2']),
       {
-        t: 69, from: 63,
+        t: 69, from: STACK_1,
         title: T('Vague visible : 8 cônes', 'Visible wave: 8 cones', 'Sichtbare Welle: 8 Kegel', '見える波：扇形8つ'),
-        what: T('Le groupe appâte les cônes au nord, les tanks au sud. Chacun a son cône : écartez-vous pour qu’ils ne se recoupent pas. Le MT garde le boss immobile.', 'The party baits the north proteans, the tanks the south ones. Everyone has a cone: spread so they do not overlap. The MT keeps the boss still.', 'Die Gruppe ködert die nördlichen Proteischen Wellen, die Tanks die südlichen. Jeder hat seinen Kegel: Auseinandergehen, damit sie sich nicht überschneiden. Der MT hält den Boss still.', 'パーティは北の扇形を誘導し、タンクは南の扇形を誘導する。全員が自分の扇形を持つので、重ならないように散開する。MTはボスを動かさない。'),
+        what: T('Dès que les cônes apparaissent, sortez sur les côtés. Le MT garde le boss immobile.', 'Move out to the sides once the cones appear. MT keeps the boss still.', 'Weicht seitlich aus, sobald die Kegel erscheinen. Der MT hält den Boss still.', '予兆が見えたら左右に避ける。MTはボスを動かさない。'),
         why: T('Les directions sont prises au début de l’incantation. Deux cônes sur un joueur = double coup d’eau.', 'Directions are locked at the start of the cast. Two cones on one player = double water hit.', 'Die Richtungen werden zu Beginn der Zauberung festgelegt. Zwei Kegel auf einem Spieler = doppelter Wassertreffer.', '向きは詠唱の開始時に確定する。1人に扇形が2つ重なると水の被弾が二重になる。'),
-        zones: (c) => proteanAll(c, 66.1),
+        north: (c) => newNorth(c, TORNADOES_A),
+        zones: (c) => proteanAll(c, STACK_1),
         who: [
-          ['tanks', T('Appâte au sud : OT sud-ouest, MT sud-est.', 'Bait south: OT south-west, MT south-east.', 'Ködere nach Süden: OT südwestlich, MT südöstlich.', '南を誘導：STは南西、MTは南東。')],
-          ['melee', T('Appâte un cône est ou ouest, près du boss.', 'Bait an east or west cone, near the boss.', 'Ködere einen Kegel im Osten oder Westen, nahe am Boss.', '東か西の扇形を、ボスの近くで誘導する。')],
-          [['healers', 'ranged'], T('Appâte les cônes nord.', 'Bait the north cones.', 'Ködere die nördlichen Kegel.', '北の扇形を誘導する。')],
+          ['tanks', T('Ensemble au sud, puis OT au sud-ouest et MT au sud-est.', 'Stack south, then OT moves south-west and MT south-east.', 'Zusammen im Süden, dann OT nach Südwesten und MT nach Südosten.', '南で重なり、STは南西、MTは南東へ。')],
+          ['melee', T('Avec les soigneurs au nord, puis à l’est ou à l’ouest près du boss.', 'Stack north with the healers, then move east or west close to the boss.', 'Mit den Heilern im Norden sammeln, dann nahe am Boss nach Osten oder Westen.', 'ヒーラーと北で重なり、ボス近くの東西へ。')],
+          [['healers', 'ranged'], T('Ensemble au nord, puis écarte-toi vers l’extérieur.', 'Stack north, then move out towards the edge.', 'Im Norden sammeln, dann nach außen gehen.', '北で重なり、外側に散開。')],
         ],
       },
       {
@@ -135,13 +157,14 @@ export default [
     title: T('Vagues protéennes 2 et cônes des tornades 2', 'Protean Waves 2 and tornado cones 2', 'Proteische Wellen 2 und Wirbelwind-Kegel 2', 'プロティアンウェイブ 2 と竜巻の扇形 2'),
     intro: T('Deuxième série de protéennes mêlée aux trois nouvelles tornades, qui redéfinissent le nord.', 'Second Protean series mixed with the three new tornadoes, which redefine north.', 'Zweite Serie Proteischer Wellen, vermischt mit den drei neuen Tornados, die den Norden neu festlegen.', '2組目のプロティアンウェイブが、北を決め直す3体の新しい竜巻と混ざる。'),
     steps: [
+      proteanBait(STACK_2, TORNADOES_B, ['t1', 'h1', 'r2']),
       {
-        t: 106.3, from: 101,
+        t: 106.3, from: STACK_2,
         title: T('Vague visible, nouveau nord', 'Visible wave, new north', 'Sichtbare Welle, neuer Norden', '見える波、新しい北'),
-        what: T('Tanks et mêlées appâtent la première série de protéennes ; les distants partent appâter flaques et tornades. Les trois nouvelles tornades donnent un nouveau nord relatif.', 'Tanks and melees bait the first proteans; ranged leave to bait the puddles and tornadoes. The three new tornadoes give a new relative north.', 'Tanks und Nahkämpfer ködern die erste Serie Proteischer Wellen; die Fernkämpfer gehen los, um Lachen und Tornados zu ködern. Die drei neuen Tornados ergeben einen neuen relativen Norden.', 'タンクと近接は1組目の扇形を誘導する。遠距離は水たまりと竜巻を誘導しに外へ出る。3体の新しい竜巻が新しい相対的な北を与える。'),
+        what: T('Une fois les cônes fixés, sortez sur les côtés. Tanks et mêlées préparent la première vague invisible, les distants les flaques et les tornades.', 'Once the cones lock, step out to the sides. Tanks and melee prepare for the first invisible wave, ranged for puddles and tornadoes.', 'Sobald die Kegel festliegen, weicht seitlich aus. Tanks und Nahkämpfer bereiten die erste unsichtbare Welle vor, Fernkämpfer die Lachen und Wirbelwinde.', '扇の向きが決まったら左右に避ける。タンクと近接は1回目の不可視扇、遠隔は水たまりと竜巻に備える。'),
         why: northRule,
         north: (c) => newNorth(c, TORNADOES_B),
-        zones: (c) => [...proteanAll(c, 103.3), ...voids(c, TORNADOES_B)],
+        zones: (c) => [...proteanAll(c, STACK_2), ...voids(c, TORNADOES_B)],
         who: [
           [['tanks', 'melee'], T('Appâte un cône de la première série.', 'Bait a cone of the first set.', 'Ködere einen Kegel der ersten Serie.', '1組目の扇形を一つ誘導する。')],
           ['ranged', T('Écarte-toi pour les flaques et les tornades.', 'Go out for the puddles and tornadoes.', 'Geh hinaus für die Lachen und Tornados.', '水たまりと竜巻のために外へ出る。')],

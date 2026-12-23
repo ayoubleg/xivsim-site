@@ -82,10 +82,17 @@ export async function rateLimit() {
 /** The fights of a report (boss pulls only) and its title. */
 export async function reportFights(code) {
   const d = await query(`query($c:String!){ reportData { report(code:$c) { title startTime
-    fights { id name encounterID startTime endTime kill fightPercentage lastPhase inProgress } } } }`, { c: code });
+    fights { id name encounterID startTime endTime kill fightPercentage lastPhase inProgress friendlyPlayers }
+    masterData { actors { id type subType } } } } }`, { c: code });
   const rep = d.reportData?.report;
   if (!rep) throw new FFLogsError('not_found');
-  return { title: rep.title, startTime: rep.startTime, fights: (rep.fights || []).filter((f) => f.encounterID) };
+  const players = new Set(rep.masterData?.actors?.filter((p) => p.type === 'Player' && p.subType
+    && !['Unknown', 'LimitBreak'].includes(p.subType)).map((p) => p.id));
+  const fights = (rep.fights || []).filter((f) => f.encounterID).map((f) => ({
+    ...f, partySize: players.size && f.friendlyPlayers?.length
+      ? new Set(f.friendlyPlayers.filter((id) => players.has(id))).size : null,
+  }));
+  return { title: rep.title, startTime: rep.startTime, fights };
 }
 
 // `own` = the players' casts: they carry the position of the caster, the best track of where somebody stood

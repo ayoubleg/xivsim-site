@@ -9,6 +9,7 @@ numbers) are not copied.
 """
 import json
 import sys
+import tomllib
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent
@@ -18,6 +19,18 @@ COPIED = ("type", "abilityGameID", "sourceInstance", "targetInstance", "duration
 ACTORS = ("sourceID", "targetID", "killerID")
 
 
+def player_positions(rows, side, players, keep_casts=()):
+    """Keep track samples in order, and any casts needed to interpret a hit (even without a position)."""
+    actor, resources = side + "ID", side + "Resources"
+    for e in rows:
+        if e.get(actor) not in players:
+            continue
+        if e.get("abilityGameID") in keep_casts:
+            yield e
+        elif (e.get(resources) or {}).get("x") is not None:
+            yield {"timestamp": e["timestamp"], actor: e[actor], resources: e[resources]}
+
+
 def anonymize(pull, fight_id):
     fight = pull["fight"]
     t0 = fight["startTime"]
@@ -25,6 +38,15 @@ def anonymize(pull, fight_id):
     players = [i for i in pull["players"] if i in by_id and by_id[i]["type"] == "Player"]
     ids = {old: new for new, old in enumerate(players, 1)}
     events = {k: pull["events"].get(k, []) for k in KINDS if k in pull["events"]}
+    if fight_id == "dsr":
+        # Preserve evidence of intentional double soaks. Damage done by players is used
+        # for TEA's doll HP, which has no equivalent in DSR.
+        with (SITE / "analysis" / "dsr.toml").open("rb") as f:
+            invulns = set(tomllib.load(f)["fflogs"]["invulnerabilities"])
+        events.pop("edmg", None)
+        for key, side in (("own", "source"), ("heals", "target")):
+            if key in events:
+                events[key] = player_positions(events[key], side, players, invulns if key == "own" else ())
 
     def actor(old):
         if old not in by_id:

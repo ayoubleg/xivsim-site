@@ -26,7 +26,7 @@ STATUS_OFFSET = 1000000
 
 
 def load_generator():
-    spec = importlib.util.spec_from_file_location("xivsim_gen_names", xenv.sim_root() / "tools" / "names" / "gen_names.py")
+    spec = importlib.util.spec_from_file_location("xivsim_gen_names", xenv.tools_root() / "tools" / "names" / "gen_names.py")
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)

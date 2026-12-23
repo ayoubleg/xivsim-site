@@ -1,9 +1,13 @@
 // Log analysis page: report link (or the sample file) -> events of the pull -> analysis.js -> who missed what.
-import { addTexts, applyTexts, t, header, fights, fight as loadFight, site, packText, gameName, fmtTime, esc, lang, ROLE_KIND } from './common.js';
-import { analyze, guessRoles } from './analysis.js';
-import { renderPull } from './pullview.js';
-import { waymarkSvg } from './arena.js';
+import { addTexts, applyTexts, t, header, fights, fight as loadFight, site, packText, phaseLabel, gameName, fmtTime, esc, lang, ROLE_KIND } from './common.js';
+import { analyze, guessRoles, journalPhase, playersOf, ROLES, swapSeat } from './analysis.js';
+import { JOBS } from './core.js';
+import { renderPull, focusFinding } from './pullview.js';
+import { dropText } from './dsr-review.js';
+import { statusBadge, statusTips } from './status-badge.js';
+import { arenaViewBox, jobLabels, waymarkSvg } from './arena.js';
 import { sampleGroups } from './samples.js';
+import { supportedPulls, selectPull, selectSample, analysisLink, guideLink, reportGroups } from './analysis-source.js';
 import { parseReportLink, reportFights, fetchPull, rateLimit, storedKey, saveKey, forgetKey, FFLogsError } from './fflogs.js';
 
 addTexts({
@@ -27,24 +31,35 @@ addTexts({
     'an.key.server': ' This server has its own key (local tests): the analysis works without yours.',
     'an.key.ok': 'The key works: {spent} of {limit} points used this hour (reset in {min} min).',
     'an.key.bad': 'FF Logs refused this key. Check the client id and the secret.', 'an.key.need': 'Enter both the client id and the secret.', 'an.key.forgotten': 'Key removed from this browser.',
-    'an.err.link': 'This is not an FF Logs report link.', 'an.err.no_key': 'An FF Logs API key is needed: fill the panel on the right (or use the sample pull).',
+    'an.err.link': 'This is not an FF Logs report link.', 'an.err.no_key': 'Enter your FF Logs API key below or choose a sample pull.',
     'an.err.auth': 'FF Logs refused the key.', 'an.err.rate': 'The key is out of points for this hour. Try again later.',
     'an.err.archived': 'This report is archived: FF Logs does not serve its events with an API key.',
     'an.err.not_found': 'Report or pull not found (private reports cannot be read with an API key).',
     'an.err.network': 'FF Logs could not be reached.', 'an.err.api': 'FF Logs answered with an error: ',
-    'an.err.nofight': 'No pull of this fight in the report.', 'an.err.noref': 'The site data has no reference run: run site/build.py with xivsim-cli available.',
+    'an.supported': 'Auto-detected fights · {fights}', 'an.guide': 'Open the {strat} guide · {where}',
+    'an.err.nofight': 'This report has no supported pulls.', 'an.err.noref': 'The site data has no reference run: run site/build.py with xivsim-cli available.',
+    'an.err.unsupported': 'The requested pull is missing or unsupported. Choose another pull in the list.',
+    'an.err.sample': 'This example is unavailable. Choose a sample from the list.',
     'an.status.report': 'Reading the report…', 'an.status.events': 'Reading the events of the pull…', 'an.status.cached': 'Pull read from this browser\'s cache (no point spent).', 'an.status.done': 'Done.',
-    'an.pick': 'This report has {n} pulls of the fight: pick one, then Analyse.',
+    'an.pick': 'There are {n} supported pulls. Choose one or click Analyse for the last one.',
     'an.kill': 'clear', 'an.wipe': 'wipe', 'an.wipe.at': 'wipe, P{p}',
+    'an.sample.dsr.full': 'Full clear (P1–P7)', 'an.sample.dsr.clean': 'Clear from P2 (no deaths)',
+    'an.sample.dsr.wipe1': 'Wipe in P3 (Darkdragon Dive)', 'an.sample.dsr.wipe2': 'Wipe in P6 (Wroth Flames)',
+    'an.sample.dsr.enrage': 'Wipe in P7 (Morn Afah’s Edge)',
     'an.sum': '{name}, {dur}', 'an.sample.note': 'Real pull, anonymized: players are numbered and nothing names the report.', 'an.sample.pick': 'Which sample pull', 'an.sample.soon': 'Sample pulls coming soon', 'an.sample.kill': 'Clear', 'an.sample.p3': 'Wipe in P3 (Wormhole)','an.sample.p4': 'Wipe in P4',
     'an.card.deaths': 'Deaths', 'an.card.fails': 'Failed mechanics', 'an.card.checks': 'To look at', 'an.card.phase': 'Reached', 'an.card.duration': 'Duration',
     'an.col.player': 'Player', 'an.col.job': 'Job', 'an.col.seat': 'Seat', 'an.col.deaths': 'Deaths', 'an.col.fails': 'Fails', 'an.col.checks': 'To look at',
-    'an.seats.help': 'Seats are guessed from the jobs. Change one if it is wrong: only the position comparison depends on it.',
+    'an.sample.dsr.note': 'Anonymized EU pull. All eight players were on EU worlds. Their meteor and dive positions match LPDU.',
+    'an.seats': 'Adjust LPDU roles',
+    'an.seats.help': 'Roles are estimated from jobs and the P2 Lightning Storm spread when available. Change a role to swap it with its current holder. This updates the guide, turns and positions without changing the recorded errors.',
     'an.findings': 'Deaths and errors of the whole pull', 'an.all': 'Everyone', 'an.none': 'Nothing found against the rules of the pack.',
     'an.col.time': 'Time', 'an.col.mech': 'Mechanic', 'an.col.who': 'Who', 'an.col.what': 'What',
     'an.sev.death': 'Death', 'an.sev.fail': 'Fail', 'an.sev.check': 'To look at',
     'an.f.death': 'Killed by {what}', 'an.f.death.unknown': 'Died (cause not in the log)',
     'an.f.fail_action': '{what}: the mechanic failed', 'an.f.hit': 'Hit by {what}',
+    'an.f.status_hit': 'Hit by {what} while affected by {status}',
+    'an.f.repeat_hit': 'Hit multiple times by {what}',
+    'an.f.expired': '{what} expired before it could be cleansed',
     'an.f.targets.low': '{what}: {n} players in it, at least {min} needed', 'an.f.targets.high': '{what}: {n} players hit, at most {max}',
     'an.f.targets.range': '{what}: {n} players hit, {min} to {max} needed', 'an.f.missing': 'Missing: {who}', 'an.f.inside': 'Hit: {who}',
     'an.f.pair': 'At {what}: holds {has}, needs the one matching {need}', 'an.f.pair.none': 'no Nisi',
@@ -83,24 +98,35 @@ addTexts({
     'an.key.server': ' Ce serveur a sa propre clé (tests en local) : l\'analyse marche sans la tienne.',
     'an.key.ok': 'La clé fonctionne : {spent} points utilisés sur {limit} cette heure (remise à zéro dans {min} min).',
     'an.key.bad': 'FF Logs a refusé cette clé. Vérifie le client id et le secret.', 'an.key.need': 'Saisis le client id et le secret.', 'an.key.forgotten': 'Clé retirée de ce navigateur.',
-    'an.err.link': 'Ce n\'est pas un lien de rapport FF Logs.', 'an.err.no_key': 'Il faut une clé d\'API FF Logs : remplis le panneau de droite (ou utilise le pull d\'exemple).',
+    'an.err.link': 'Ce n\'est pas un lien de rapport FF Logs.', 'an.err.no_key': 'Renseigne ta clé d’API FF Logs ci-dessous ou choisis un pull d’exemple.',
     'an.err.auth': 'FF Logs a refusé la clé.', 'an.err.rate': 'La clé n\'a plus de points pour cette heure. Réessaie plus tard.',
     'an.err.archived': 'Ce rapport est archivé : FF Logs ne sert pas ses événements avec une clé d\'API.',
     'an.err.not_found': 'Rapport ou pull introuvable (un rapport privé ne se lit pas avec une clé d\'API).',
     'an.err.network': 'Impossible de joindre FF Logs.', 'an.err.api': 'FF Logs a répondu par une erreur : ',
-    'an.err.nofight': 'Aucun pull de ce combat dans le rapport.', 'an.err.noref': 'Les données du site n\'ont pas de run de référence : lance site/build.py avec xivsim-cli disponible.',
+    'an.supported': 'Combats détectés automatiquement · {fights}', 'an.guide': 'Voir la strat {strat} · {where}',
+    'an.err.nofight': 'Ce rapport ne contient aucun pull pris en charge.', 'an.err.noref': 'Les données du site n\'ont pas de run de référence : lance site/build.py avec xivsim-cli disponible.',
+    'an.err.unsupported': 'Ce pull est introuvable ou son combat n’est pas pris en charge. Choisis un autre pull dans la liste.',
+    'an.err.sample': 'Cet exemple est indisponible. Choisis-en un dans la liste.',
     'an.status.report': 'Lecture du rapport…', 'an.status.events': 'Lecture des événements du pull…', 'an.status.cached': 'Pull lu depuis le cache de ce navigateur (aucun point dépensé).', 'an.status.done': 'Terminé.',
-    'an.pick': 'Ce rapport contient {n} pulls du combat : choisis-en un, puis Analyser.',
+    'an.pick': 'Ce rapport contient {n} pulls pris en charge. Choisis-en un ou clique sur Analyser pour ouvrir le dernier.',
     'an.kill': 'clear', 'an.wipe': 'wipe', 'an.wipe.at': 'wipe, P{p}',
+    'an.sample.dsr.full': 'Clear complet (P1–P7)', 'an.sample.dsr.clean': 'Clear depuis la P2 (sans mort)',
+    'an.sample.dsr.wipe1': 'Wipe en P3 (Piqué du dragon sombre)', 'an.sample.dsr.wipe2': 'Wipe en P6 (Haine enflammée)',
+    'an.sample.dsr.enrage': 'Wipe en P7 (Lame de Morn Afah)',
     'an.sum': '{name}, {dur}', 'an.sample.note': 'Vrai pull anonymisé : les joueurs sont numérotés et rien ne nomme le rapport.', 'an.sample.pick': 'Quel pull d\'exemple', 'an.sample.soon': 'Pulls d\'exemple à venir', 'an.sample.kill': 'Clear', 'an.sample.p3': 'Wipe en P3 (Trou de ver)','an.sample.p4': 'Wipe en P4',
     'an.card.deaths': 'Morts', 'an.card.fails': 'Mécaniques ratées', 'an.card.checks': 'À regarder', 'an.card.phase': 'Atteint', 'an.card.duration': 'Durée',
     'an.col.player': 'Joueur', 'an.col.job': 'Job', 'an.col.seat': 'Siège', 'an.col.deaths': 'Morts', 'an.col.fails': 'Ratés', 'an.col.checks': 'À regarder',
-    'an.seats.help': 'Les sièges sont devinés d\'après les jobs. Change-en un s\'il est faux : seule la comparaison des positions en dépend.',
+    'an.sample.dsr.note': 'Pull européen anonymisé. Les huit joueurs sont sur des mondes EU. Leurs placements aux météores et aux piqués correspondent à LPDU.',
+    'an.seats': 'Ajuster les rôles LPDU',
+    'an.seats.help': 'Les rôles sont estimés à partir des jobs et, si possible, de la Pluie d’éclairs en P2. Choisis un rôle pour échanger avec son titulaire. La strat, les tours de passage et les positions se mettent à jour. Les erreurs relevées restent les mêmes.',
     'an.findings': 'Morts et erreurs de tout le pull', 'an.all': 'Tout le monde', 'an.none': 'Rien trouvé contre les règles du pack.',
     'an.col.time': 'Temps', 'an.col.mech': 'Mécanique', 'an.col.who': 'Qui', 'an.col.what': 'Quoi',
     'an.sev.death': 'Mort', 'an.sev.fail': 'Raté', 'an.sev.check': 'À regarder',
     'an.f.death': 'Tué par {what}', 'an.f.death.unknown': 'Mort (cause absente du log)',
     'an.f.fail_action': '{what} : la mécanique a échoué', 'an.f.hit': 'Touché par {what}',
+    'an.f.status_hit': 'Touché par {what} sous l’effet de {status}',
+    'an.f.repeat_hit': 'Touché plusieurs fois par {what}',
+    'an.f.expired': '{what} a expiré avant d’être dissipé',
     'an.f.targets.low': '{what} : {n} joueurs dedans, il en faut au moins {min}', 'an.f.targets.high': '{what} : {n} joueurs touchés, {max} au plus',
     'an.f.targets.range': '{what} : {n} joueurs touchés, il en faut {min} à {max}', 'an.f.missing': 'Manque : {who}', 'an.f.inside': 'Touchés : {who}',
     'an.f.pair': 'À {what} : tient {has}, il faut celui qui correspond à {need}', 'an.f.pair.none': 'aucun Nisi',
@@ -142,24 +168,35 @@ addTexts({
     'an.key.server': ' Dieser Server hat einen eigenen Schlüssel (lokale Tests): Die Analyse funktioniert auch ohne deinen.',
     'an.key.ok': 'Der Schlüssel funktioniert: {spent} von {limit} Punkten in dieser Stunde verbraucht (Zurücksetzung in {min} min).',
     'an.key.bad': 'FF Logs hat diesen Schlüssel abgelehnt. Prüfe Client-ID und Secret.', 'an.key.need': 'Gib Client-ID und Secret ein.', 'an.key.forgotten': 'Schlüssel aus diesem Browser entfernt.',
-    'an.err.link': 'Das ist kein FF-Logs-Berichtslink.', 'an.err.no_key': 'Ein FF-Logs-API-Schlüssel wird benötigt: Fülle das Feld rechts aus (oder nutze den Beispiel-Pull).',
+    'an.err.link': 'Das ist kein FF-Logs-Berichtslink.', 'an.err.no_key': 'Gib unten deinen FF-Logs-API-Schlüssel ein oder wähle einen Beispiel-Pull.',
     'an.err.auth': 'FF Logs hat den Schlüssel abgelehnt.', 'an.err.rate': 'Der Schlüssel hat für diese Stunde keine Punkte mehr. Versuche es später erneut.',
     'an.err.archived': 'Dieser Bericht ist archiviert: FF Logs liefert seine Ereignisse nicht mit einem API-Schlüssel.',
     'an.err.not_found': 'Bericht oder Pull nicht gefunden (private Berichte lassen sich mit einem API-Schlüssel nicht lesen).',
     'an.err.network': 'FF Logs ist nicht erreichbar.', 'an.err.api': 'FF Logs hat mit einem Fehler geantwortet: ',
-    'an.err.nofight': 'Kein Pull dieses Kampfes im Bericht.', 'an.err.noref': 'Die Daten der Website enthalten keinen Referenzlauf: Starte site/build.py mit verfügbarem xivsim-cli.',
+    'an.supported': 'Automatisch erkannte Kämpfe · {fights}', 'an.guide': 'Zur {strat}-Strategie · {where}',
+    'an.err.nofight': 'Dieser Bericht enthält keine unterstützten Pulls.', 'an.err.noref': 'Die Daten der Website enthalten keinen Referenzlauf: Starte site/build.py mit verfügbarem xivsim-cli.',
+    'an.err.unsupported': 'Dieser Pull fehlt oder wird nicht unterstützt. Wähle einen anderen Pull aus der Liste.',
+    'an.err.sample': 'Dieses Beispiel ist nicht verfügbar. Wähle ein Beispiel aus der Liste.',
     'an.status.report': 'Bericht wird gelesen…', 'an.status.events': 'Ereignisse des Pulls werden gelesen…', 'an.status.cached': 'Pull aus dem Cache dieses Browsers gelesen (kein Punkt verbraucht).', 'an.status.done': 'Fertig.',
-    'an.pick': 'Dieser Bericht enthält {n} Pulls des Kampfes: Wähle einen aus und klicke dann auf Analysieren.',
+    'an.pick': 'Dieser Bericht enthält {n} unterstützte Pulls. Wähle einen aus oder klicke für den letzten auf Analysieren.',
     'an.kill': 'Clear', 'an.wipe': 'Wipe', 'an.wipe.at': 'Wipe, P{p}',
+    'an.sample.dsr.full': 'Vollständiger Clear (P1–P7)', 'an.sample.dsr.clean': 'Clear ab P2 (ohne Tode)',
+    'an.sample.dsr.wipe1': 'Wipe in P3 (Dunkeldrachensturz)', 'an.sample.dsr.wipe2': 'Wipe in P6 (Flammender Zorn)',
+    'an.sample.dsr.enrage': 'Wipe in P7 (Morn Afahs Klinge)',
     'an.sum': '{name}, {dur}', 'an.sample.note': 'Echter Pull, anonymisiert: die Spieler sind nummeriert, nichts benennt den Bericht.', 'an.sample.pick': 'Welcher Beispiel-Pull', 'an.sample.soon': 'Beispiel-Pulls folgen', 'an.sample.kill': 'Clear', 'an.sample.p3': 'Wipe in P3 (Wurmloch)','an.sample.p4': 'Wipe in P4',
     'an.card.deaths': 'Tode', 'an.card.fails': 'Misslungene Mechaniken', 'an.card.checks': 'Zu prüfen', 'an.card.phase': 'Erreicht', 'an.card.duration': 'Dauer',
     'an.col.player': 'Spieler', 'an.col.job': 'Job', 'an.col.seat': 'Platz', 'an.col.deaths': 'Tode', 'an.col.fails': 'Fehler', 'an.col.checks': 'Zu prüfen',
-    'an.seats.help': 'Die Plätze werden anhand der Jobs geschätzt. Ändere einen, wenn er falsch ist: Nur der Positionsvergleich hängt davon ab.',
+    'an.sample.dsr.note': 'Anonymisierter EU-Pull. Alle acht Spieler stammen von EU-Welten. Ihre Positionen bei den Meteoren und Sprüngen entsprechen LPDU.',
+    'an.seats': 'LPDU-Rollen anpassen',
+    'an.seats.help': 'Die Rollen werden anhand der Jobs und möglichst auch der Blitzsturm-Positionen in P2 geschätzt. Wähle eine Rolle, um mit ihrem Inhaber zu tauschen. Strategie, Reihenfolge und Positionen werden aktualisiert. Die erkannten Fehler bleiben gleich.',
     'an.findings': 'Tode und Fehler des ganzen Pulls', 'an.all': 'Alle', 'an.none': 'Nichts gegen die Regeln des Packs gefunden.',
     'an.col.time': 'Zeit', 'an.col.mech': 'Mechanik', 'an.col.who': 'Wer', 'an.col.what': 'Was',
     'an.sev.death': 'Tod', 'an.sev.fail': 'Fehler', 'an.sev.check': 'Zu prüfen',
     'an.f.death': 'Getötet durch {what}', 'an.f.death.unknown': 'Gestorben (Ursache nicht im Log)',
     'an.f.fail_action': '{what}: die Mechanik ist misslungen', 'an.f.hit': 'Getroffen von {what}',
+    'an.f.status_hit': 'Unter dem Effekt von {status} von {what} getroffen',
+    'an.f.repeat_hit': 'Mehrfach von {what} getroffen',
+    'an.f.expired': '{what} ist vor der Entfernung abgelaufen',
     'an.f.targets.low': '{what}: {n} Spieler darin, mindestens {min} nötig', 'an.f.targets.high': '{what}: {n} Spieler getroffen, höchstens {max}',
     'an.f.targets.range': '{what}: {n} Spieler getroffen, {min} bis {max} nötig', 'an.f.missing': 'Fehlt: {who}', 'an.f.inside': 'Getroffen: {who}',
     'an.f.pair': 'Bei {what}: hat {has}, braucht den passenden {need}', 'an.f.pair.none': 'kein Nisi',
@@ -198,24 +235,35 @@ addTexts({
     'an.key.server': ' このサーバーには独自のキーがあります（ローカルテスト用）。あなたのキーがなくても分析できます。',
     'an.key.ok': 'キーは有効です。この1時間で {limit} ポイント中 {spent} ポイントを使用（{min} 分後にリセット）。',
     'an.key.bad': 'FF Logsがこのキーを拒否しました。クライアントIDとシークレットを確認してください。', 'an.key.need': 'クライアントIDとシークレットの両方を入力してください。', 'an.key.forgotten': 'このブラウザからキーを削除しました。',
-    'an.err.link': 'FF Logsのレポートのリンクではありません。', 'an.err.no_key': 'FF Logs APIキーが必要です。右のパネルに入力するか、サンプルのプルを使ってください。',
+    'an.err.link': 'FF Logsのレポートのリンクではありません。', 'an.err.no_key': '下の欄にFF Logs APIキーを入力するか、サンプルのプルを選択してください。',
     'an.err.auth': 'FF Logsがキーを拒否しました。', 'an.err.rate': 'このキーはこの1時間のポイントを使い切りました。後でもう一度お試しください。',
     'an.err.archived': 'このレポートはアーカイブ済みです。FF LogsはAPIキーではそのイベントを提供しません。',
     'an.err.not_found': 'レポートまたはプルが見つかりません（非公開レポートはAPIキーでは読み込めません）。',
     'an.err.network': 'FF Logsに接続できませんでした。', 'an.err.api': 'FF Logsがエラーを返しました: ',
-    'an.err.nofight': 'このレポートにこの戦闘のプルはありません。', 'an.err.noref': 'サイトのデータに基準となる実行データがありません。xivsim-cli を使える状態で site/build.py を実行してください。',
+    'an.supported': '自動判別するコンテンツ · {fights}', 'an.guide': '{strat} の攻略を見る · {where}',
+    'an.err.nofight': 'このレポートには分析できるプルがありません。', 'an.err.noref': 'サイトのデータに基準となる実行データがありません。xivsim-cli を使える状態で site/build.py を実行してください。',
+    'an.err.unsupported': '指定したプルが見つからないか、分析に対応していません。一覧から別のプルを選択してください。',
+    'an.err.sample': 'このサンプルは利用できません。一覧から選択してください。',
     'an.status.report': 'レポートを読み込み中…', 'an.status.events': 'プルのイベントを読み込み中…', 'an.status.cached': 'このブラウザのキャッシュからプルを読み込みました（ポイントは使いません）。', 'an.status.done': '完了。',
-    'an.pick': 'このレポートにはこの戦闘のプルが {n} 件あります。1つ選んでから「分析」をクリックしてください。',
+    'an.pick': '分析可能なプルは {n} 件です。一覧から選択するか、「分析」で最後のプルを開いてください。',
     'an.kill': 'クリア', 'an.wipe': '全滅', 'an.wipe.at': '全滅、P{p}',
+    'an.sample.dsr.full': 'P1からクリア（P1～P7）', 'an.sample.dsr.clean': 'P2からクリア（死亡なし）',
+    'an.sample.dsr.wipe1': 'P3で全滅（ダークドラゴンダイブ）', 'an.sample.dsr.wipe2': 'P6で全滅（邪念の炎）',
+    'an.sample.dsr.enrage': 'P7で全滅（騎竜剣モーン・アファー）',
     'an.sum': '{name}、{dur}', 'an.sample.note': '匿名化した実際のプルです。プレイヤーは番号表記で、レポートを特定する情報はありません。', 'an.sample.pick': 'サンプルのプルを選択', 'an.sample.soon': 'サンプルのプルは近日公開', 'an.sample.kill': 'クリア','an.sample.p3': 'P3で全滅（ワームホール）', 'an.sample.p4': 'P4で全滅',
     'an.card.deaths': '死亡', 'an.card.fails': '失敗したメカニクス', 'an.card.checks': '確認事項', 'an.card.phase': '到達', 'an.card.duration': '所要時間',
     'an.col.player': 'プレイヤー', 'an.col.job': 'ジョブ', 'an.col.seat': '席', 'an.col.deaths': '死亡', 'an.col.fails': '失敗', 'an.col.checks': '確認事項',
-    'an.seats.help': '席はジョブから推定しています。誤っている場合は変更してください。位置の比較だけがこれに依存します。',
+    'an.sample.dsr.note': '匿名化したEUのプルです。8人全員がEUワールド所属で、隕石とダイブの配置がLPDUと一致しています。',
+    'an.seats': 'LPDUの担当を調整',
+    'an.seats.help': 'ジョブと、記録があればP2の百雷の散開位置から担当を推定します。担当を選ぶとその人と入れ替わり、攻略ガイド、順番、位置が更新されます。ミスの判定は変わりません。',
     'an.findings': 'プル全体の死亡と失敗', 'an.all': '全員', 'an.none': 'パックのルールに照らして問題は見つかりませんでした。',
     'an.col.time': '時刻', 'an.col.mech': 'メカニクス', 'an.col.who': '誰', 'an.col.what': '内容',
     'an.sev.death': '死亡', 'an.sev.fail': '失敗', 'an.sev.check': '確認事項',
     'an.f.death': '{what} により死亡', 'an.f.death.unknown': '死亡（原因がログにありません）',
     'an.f.fail_action': '{what}: メカニクスに失敗', 'an.f.hit': '{what} を受けた',
+    'an.f.status_hit': '{status} の効果中に {what} を受けた',
+    'an.f.repeat_hit': '{what} を複数回受けた',
+    'an.f.expired': '{what} を解除する前に時間切れになった',
     'an.f.targets.low': '{what}: 中に {n} 人、少なくとも {min} 人必要', 'an.f.targets.high': '{what}: {n} 人が被弾、最大 {max} 人',
     'an.f.targets.range': '{what}: {n} 人が被弾、{min} から {max} 人が必要', 'an.f.missing': '不足: {who}', 'an.f.inside': '被弾: {who}',
     'an.f.pair': '{what} で: {has} を持つ、{need} に合うものが必要', 'an.f.pair.none': 'Nisiなし',
@@ -236,14 +284,19 @@ addTexts({
   },
 });
 
+addTexts({
+  en: { 'an.allPulls': 'All pulls', 'an.partial': 'Incomplete party', 'an.ends': 'Final phase', 'an.rewind': 'Rewind' },
+  fr: { 'an.allPulls': 'Tous', 'an.partial': 'Groupe incomplet', 'an.ends': 'Dernière phase', 'an.rewind': 'Retour' },
+  de: { 'an.allPulls': 'Alle Versuche', 'an.partial': 'Gruppe unvollständig', 'an.ends': 'Letzte Phase', 'an.rewind': 'Rücklauf' },
+  ja: { 'an.allPulls': 'すべて', 'an.partial': '人数不足', 'an.ends': '最終到達フェーズ', 'an.rewind': '時間逆行' },
+});
 const $ = (id) => document.getElementById(id);
 let fightData = null;   // site/data/<fight>.json
-let analysedId = null;  // the fight the FF Logs reports are read for
+let packs = [];         // fights with known FF Logs encounter IDs in site/data/index.json
 let info = null;        // /api/site
 let pull = null;
-let roles = null;
+let manualSeats = null;
 let result = null;
-let picked = -1;
 let listed = null;      // { code, fights } of the report whose pulls are in the picker
 
 const status = (text, cls = '') => { $('status').textContent = text; $('status').className = 'small ' + cls; };
@@ -294,109 +347,225 @@ async function saveAndTest() {
 function pullLabel(f) {
   const dur = fmtTime((f.endTime - f.startTime) / 1000);
   const end = f.kill ? t('an.kill') : (f.lastPhase ? t('an.wipe.at', { p: f.lastPhase }) : t('an.wipe')) + (typeof f.fightPercentage === 'number' ? ` ${f.fightPercentage.toFixed(1)} %` : '');
-  return `#${f.id}  ${dur}  ${end}`;
+  return `#${f.id} · ${f.pack.id.toUpperCase()} · ${dur} · ${end}`;
 }
 
-async function go() {
-  const link = parseReportLink($('link').value);
-  if (!link) { status(t('an.err.link'), 'error'); return; }
-  $('go').disabled = true;
+function filterReport(key, selected) {
+  const groups = $('report-groups');
+  groups.replaceChildren();
+  groups.setAttribute('aria-label', t('an.ends'));
+  const mixed = new Set(listed.fights.map((f) => f.pack.id)).size > 1;
+  for (const [id, rows] of [...listed.groups].sort(([a], [b]) =>
+    a === 'all' ? -1 : b === 'all' ? 1 : a.localeCompare(b))) {
+    const [pack, phase] = id.split('/');
+    const name = id === 'all' ? t('an.allPulls') : phase === 'partial' ? t('an.partial')
+      : phase === 'unknown' ? '?' : phase === 'kill' ? t('an.kill')
+      : pack === 'dsr' && phase === '5' ? t('an.rewind') : 'P' + (pack === 'dsr' && +phase > 5 ? +phase - 1 : phase);
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.setAttribute('aria-pressed', String(id === key));
+    el.textContent = (mixed && phase ? pack.toUpperCase() + ' · ' : '') + name + ' · ' + rows.length;
+    el.addEventListener('click', () => {
+      if ($('go').disabled || key === id) return;
+      const current = Number($('pull').value);
+      const next = rows.find((f) => f.id === current) || rows[0];
+      filterReport(id, next.id);
+      if (next.id !== current || $('result').hidden) openReportPull(next.id);
+      else busy(false);
+    });
+    groups.append(el);
+  }
+  $('pull').replaceChildren(...listed.groups.get(key).map((f) => new Option(pullLabel(f), String(f.id))));
+  if (selected != null) $('pull').value = String(selected);
+}
+
+function openReportPull(id) {
+  $('link').value = `https://www.fflogs.com/reports/${listed.code}#fight=${id}`;
+  go();
+}
+
+// A sample and a report must never race to replace the active pack and game names.
+function busy(loading) {
+  for (const el of $('report-groups').querySelectorAll('button')) el.disabled = loading;
+  for (const id of ['go', 'pull', 'sample', 'sample-pick']) $(id).disabled = loading;
+  $('link').readOnly = loading;
+  const i = $('pull').selectedIndex;
+  $('prev').disabled = loading || i <= 0;
+  $('next').disabled = loading || i < 0 || i + 1 >= $('pull').options.length;
+  if (!loading) $('progress').hidden = true;
+}
+
+async function readSource(load) {
+  if ($('go').disabled) return;
+  busy(true);
   try {
-    fightData = await loadFight(analysedId); // a sample of another fight may have been shown
-    let fightId = typeof link.fight === 'number' ? link.fight : null;
-    // the pulls of the report stay listed beside the analysis, to move from one to the next
-    if (listed?.code !== link.code) {
-      status(t('an.status.report'));
-      const rep = await reportFights(link.code);
-      const wanted = new Set(fightData.rules?.fflogs?.encounters || []);
-      const mine = rep.fights.filter((f) => !wanted.size || wanted.has(f.encounterID));
-      if (!mine.length) { status(t('an.err.nofight'), 'error'); return; }
-      listed = { code: link.code, fights: mine };
-      $('pull').innerHTML = mine.map((f) => `<option value="${f.id}">${esc(pullLabel(f))}</option>`).join('');
-      $('pull').value = String(mine[mine.length - 1].id);
-      $('fight-row').hidden = false;
-      if (fightId === null) {
-        if (link.fight === 'last' || mine.length === 1) fightId = mine[mine.length - 1].id;
-        else { status(t('an.pick', { n: mine.length })); return; }
-      }
-    }
-    if (fightId === null) fightId = parseInt($('pull').value, 10);
-    $('pull').value = String(fightId);
-    history.replaceState(null, '', `?report=${encodeURIComponent(link.code)}&fight=${fightId}`);
-    status(t('an.status.events'));
-    $('progress').hidden = false;
-    $('progress').value = 0;
-    const p = await fetchPull(link.code, fightId, (done, total) => { $('progress').max = total; $('progress').value = done; });
-    show(p);
-    status(p.cached ? t('an.status.cached') : t('an.status.done'), 'ok');
+    await load();
   } catch (e) {
+    $('result').hidden = true;
     status(errorText(e), 'error');
   } finally {
-    $('go').disabled = false;
-    $('progress').hidden = true;
+    busy(false);
   }
 }
 
+async function referenceFor(id) {
+  const fight = await loadFight(id);
+  if (!fight.reference) throw new Error(t('an.err.noref'));
+  return fight;
+}
+
+function go() {
+  if ($('go').disabled) return;
+  const link = parseReportLink($('link').value);
+  if (!link) { status(t('an.err.link'), 'error'); return; }
+  return readSource(async () => {
+    const fresh = listed?.code !== link.code;
+    if (fresh) {
+      status(t('an.status.report'));
+      const rep = await reportFights(link.code);
+      const mine = supportedPulls(packs, rep.fights);
+      listed = { code: link.code, fights: mine, groups: reportGroups(mine) };
+      filterReport('all');
+      $('pull').selectedIndex = mine.length - 1;
+    }
+    $('fight-row').hidden = !listed.fights.length;
+    const chosen = selectPull(listed.fights, link.fight, fresh ? null : Number($('pull').value));
+    if (chosen.error) {
+      $('pull').selectedIndex = -1;
+      throw new Error(t(chosen.error));
+    }
+    if (chosen.pick) {
+      $('result').hidden = true;
+      history.replaceState(null, '', analysisLink(location, { report: link.code }));
+      status(t('an.pick', { n: listed.fights.length }));
+      return;
+    }
+    const { id: fightId, pack } = chosen.pull;
+    if (![...$('pull').options].some((o) => Number(o.value) === fightId)) filterReport('all', fightId);
+    $('pull').value = String(fightId);
+    status(t('an.status.events'));
+    const fight = await referenceFor(pack.id);
+    $('progress').hidden = false;
+    $('progress').value = 0;
+    const p = await fetchPull(link.code, fightId, (done, total) => { $('progress').max = total; $('progress').value = done; });
+    if (!pack.encounters.includes(p.fight.encounterID)) throw new Error(t('an.err.unsupported'));
+    show(p, fight);
+    history.replaceState(null, '', analysisLink(location, { report: link.code, fight: fightId }));
+    status(p.cached ? t('an.status.cached') : t('an.status.done'), 'ok');
+  });
+}
+
 /** The sample list: one group per fight, "coming soon" for a fight that has none yet. */
-function renderSamples(list) {
-  const groups = sampleGroups(list);
+function renderSamples(list, groups) {
   $('sample-pick').innerHTML = groups.map((g) => {
     const f = list.find((x) => x.id === g.id);
-    const options = g.samples.map((s) => `<option value="${esc(s.file)}" data-fight="${esc(g.id)}">${esc(t(s.label))}</option>`).join('')
+    const options = g.samples.map((s) => `<option value="${esc(s.file)}" data-fight="${esc(g.id)}">${esc(g.id.toUpperCase())} · ${esc(t(s.label))}</option>`).join('')
       || `<option disabled>${esc(t('an.sample.soon'))}</option>`;
     return `<optgroup label="${esc(f.names?.[lang()] || f.names?.en || f.id)}">${options}</optgroup>`;
   }).join('');
+  const requested = new URLSearchParams(location.search).get('encounter');
+  const first = groups.find((g) => g.id === requested)?.samples[0] ?? selectSample(groups);
+  $('sample').hidden = $('sample-pick').hidden = !first;
+  if (first) $('sample-pick').value = first.file;
 }
 
-async function useSample() {
-  try {
+function useSample(query = null) {
+  return readSource(async () => {
     const option = $('sample-pick').selectedOptions[0];
-    if (!option?.dataset.fight) return;
+    if (!option?.dataset.fight) throw new Error(t('an.err.sample'));
+    status(t('an.status.events'));
     const r = await fetch(`/sample/${encodeURIComponent(option.value)}.json`);
-    if (!r.ok) throw new Error(`sample ${r.status}`);
+    if (!r.ok) throw new Error(t('an.err.sample'));
     const sample = await r.json();
-    fightData = await loadFight(option.dataset.fight);
-    show(sample);
+    const fight = await referenceFor(option.dataset.fight);
+    const phase = fight.id === 'dsr' && query && fight.phases.find((p) => p.id === query.get('phase'));
+    const mech = phase && phase.mechanics.find((m) => m.key === query.get('mech'));
+    const focus = mech ? { phase: phase.id, mech: mech.key, role: ROLES.includes(query.get('role')) ? query.get('role') : null } : null;
+    show(sample, fight, focus);
+    $('fight-row').hidden = true;
+    history.replaceState(null, '', analysisLink(location, { sample: option.value, ...focus }));
     status(t('an.status.done'), 'ok');
-  } catch (e) { status(errorText(e), 'error'); }
+  });
 }
 
-function show(p) {
+function show(p, fight, focus) {
   const first = $('result').hidden;
   // the same eight players keep the seats the user gave them from one pull to the next
   // (the samples all number their players from 1: their seats are guessed each time)
-  const same = !p.meta?.sample && pull && roles && p.players?.length === pull.players?.length && p.players.every((id) => roles[id]) && p.meta?.code === pull.meta?.code;
+  const players = playersOf(p);
+  const same = !p.meta?.sample && fightData?.id === fight.id && pull && manualSeats && p.meta?.code === pull.meta?.code
+    && players.length === Object.keys(manualSeats).length && players.every((a) => manualSeats[a.id]);
+  if (!same) manualSeats = null;
+  result = analyze(p, fight, manualSeats || guessRoles(p));
+  fightData = fight;
   pull = p;
-  $('sample-pick').hidden = !p.meta?.sample; // the list of samples only while a sample is shown
-  if (!same) roles = guessRoles(pull);
-  picked = -1;
-  run();
+  const strats = document.querySelector('a[data-nav="strats"]');
+  if (strats) {
+    const url = new URL(strats.href);
+    url.searchParams.set('fight', fight.id);
+    strats.href = url;
+  }
+  renderSeats();
+  render(focus);
   $('result').hidden = false;
   if (first) $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 
-function run() {
-  try {
-    result = analyze(pull, fightData, roles);
-  } catch (e) { status(/reference/.test(String(e)) ? t('an.err.noref') : errorText(e), 'error'); return; }
-  render();
+// ---- rendering ----
+function renderSeats() {
+  const box = $('seat-box');
+  box.hidden = fightData.id !== 'dsr' || !result.players.length;
+  box.open = false;
+  $('seats').replaceChildren();
+  if (box.hidden) return;
+  for (const p of result.players) {
+    const label = document.createElement('label');
+    const name = document.createElement('span');
+    name.textContent = [JOBS[p.job] || p.job, p.name].join(' · ');
+    const select = document.createElement('select');
+    select.dataset.player = p.id;
+    for (const role of ROLES) select.add(new Option(t('role.' + role), role, false, role === p.role));
+    select.addEventListener('change', () => {
+      manualSeats = swapSeat(result.roles, p.id, select.value);
+      for (const input of $('seats').querySelectorAll('select')) input.value = manualSeats[input.dataset.player];
+      // The verdicts do not depend on seats. Keep the selected finding and replay moment.
+      const current = $('findings').querySelector('[aria-selected="true"]')?.dataset.i;
+      const expanded = $('others').open;
+      result = analyze(pull, fightData, manualSeats);
+      render();
+      $('others').open = expanded;
+      if (current != null) {
+        $('findings').querySelector('[data-i="' + current + '"]')?.setAttribute('aria-selected', 'true');
+        renderArena(result.findings[Number(current)]);
+      }
+    });
+    label.append(name, select);
+    $('seats').append(label);
+  }
 }
 
-// ---- rendering ----
 function describe(f) {
-  const what = `<b>${esc(f.kind === 'status' ? statusName(f.sid) : actionName(f.aid))}</b>`;
-  const fill = (key, vars) => esc(t(key, { what: '\u0001', ...vars })).replace('\u0001', what);
+  const badge = (sid) => statusBadge(sid, statusName(sid)) || esc(statusName(sid));
+  const what = f.kind === 'status' ? badge(f.sid) : `<b>${esc(actionName(f.aid))}</b>`;
+  const fill = (key, vars = {}) => esc(t(key, vars)).replace(/\{(what|status|has|need)\}/g, (_, field) => {
+    if (field === 'what') return what;
+    if (field === 'has' && !f.has) return esc(t('an.f.pair.none'));
+    return badge(field === 'status' ? f.sid : f[field]);
+  });
   switch (f.kind) {
+    case 'tower_placement': return esc(dropText(f.placement));
     case 'death': return f.aid ? fill('an.f.death') : esc(t('an.f.death.unknown'));
     case 'fail_action': return fill('an.f.fail_action') + (f.targets?.length ? `<br><span class="small muted">${esc(t('an.f.inside', { who: names(f.targets) }))}</span>` : '');
     case 'hit': return fill('an.f.hit');
+    case 'status_hit': return fill('an.f.status_hit');
+    case 'repeat_hit': return fill('an.f.repeat_hit');
     case 'targets': {
       const key = f.min !== null && f.max !== null && f.min !== f.max ? 'an.f.targets.range' : (f.min !== null && f.count < f.min ? 'an.f.targets.low' : 'an.f.targets.high');
       const extra = f.missing?.length ? t('an.f.missing', { who: names(f.missing) }) : t('an.f.inside', { who: names(f.targets || []) });
       return fill(key, { n: f.count, min: f.min, max: f.max }) + `<br><span class="small muted">${esc(extra)}</span>`;
     }
-    case 'status_pair': return fill('an.f.pair', { has: f.has ? statusName(f.has) : t('an.f.pair.none'), need: statusName(f.need) });
-    case 'status': return fill('an.f.status');
+    case 'status_pair': return fill('an.f.pair');
+    case 'status': return fill(f.expired ? 'an.f.expired' : 'an.f.status');
     case 'damage': return fill('an.f.damage');
     default: return esc(f.kind);
   }
@@ -408,81 +577,117 @@ function concerns(f, id) {
 
 function renderArena(f) {
   const svg = $('arena');
-  let s = waymarkSvg(fightData);
+  const phase = journalPhase(fightData, f?.phase ?? result.summary.lastPhase) ?? fightData.phases[0];
+  svg.setAttribute('viewBox', arenaViewBox(phase?.arena));
+  let s = waymarkSvg(fightData, phase, fightData.reference?.strat);
   const party = f?.party || [];
+  const labels = fightData.id === 'dsr' && jobLabels(party.map((m) => ({ id: m.player, at: m.at })), phase.arena);
+  let names = '';
   for (const m of party) {
     const p = player(m.player);
     const hot = f && concerns(f, m.player);
     const kind = ROLE_KIND[p?.role] || 'dps';
-    s += `<circle cx="${m.at[0]}" cy="${m.at[1]}" r="${hot ? 1.5 : 1.1}" fill="var(--${kind})" opacity="${hot ? 1 : 0.6}" stroke="${hot ? 'var(--text)' : 'none'}" stroke-width="0.3"/>`
-      + `<text x="${m.at[0]}" y="${m.at[1] - 1.8}" text-anchor="middle" font-size="1.7" fill="var(--text)">${esc(p?.role ? t('role.' + p.role) : '')}</text>`;
+    s += `<circle cx="${m.at[0]}" cy="${m.at[1]}" r="${hot ? 1.5 : 1.1}" fill="var(--${kind})" opacity="${hot ? 1 : 0.6}" stroke="${hot ? 'var(--text)' : 'none'}" stroke-width="0.3"/>`;
+    const label = labels ? labels.get(m.player) : [m.at[0], m.at[1] - 2.3];
+    if (!label) continue;
+    const [x, y] = label;
+    if (labels && Math.hypot(x - m.at[0], y - m.at[1]) > 2.5) {
+      s += `<line x1="${m.at[0]}" y1="${m.at[1]}" x2="${x}" y2="${y}" stroke="var(--${kind})" stroke-width="0.15"/>`;
+    }
+    names += `<text x="${x}" y="${y + 0.5}" text-anchor="middle" font-size="1.7" fill="var(--text)" stroke="var(--panel)" stroke-width="0.4" paint-order="stroke">${esc(p?.role ? t('role.' + p.role) : '')}</text>`;
   }
-  svg.innerHTML = s;
+  svg.innerHTML = s + names;
   $('arena-note').textContent = !f ? t('an.arena.none') : (party.length ? t('an.arena.at', { time: fmtTime(f.t, 1) }) : t('an.arena.nopos'));
+  const guide = $('arena-guide');
+  guide.hidden = !f?.phase;
+  if (!guide.hidden) {
+    guide.href = guideLink(location, fightData, phase, f.mech, player(f.player)?.role, f);
+    const where = [phaseLabel(fightData, phase), packText(fightData, f.mechLabel)].filter(Boolean).join(' · ');
+    guide.textContent = t('an.guide', { strat: fightData.reference.strat.toUpperCase(), where });
+  }
 }
 
 // Only what broke the pull: deaths and broken rules of the pack. The mechanics have their own views above.
-function render() {
+function render(focus) {
   const s = result.summary;
-  $('h-sum').textContent = t('an.sum', { name: pull.fight.name || fightData.id.toUpperCase(), dur: fmtTime(s.duration) }) + ` (${s.kill ? t('an.kill') : t('an.wipe') + (s.lastPhase ? ' P' + s.lastPhase : '')})`;
+  const reached = phaseLabel(fightData, journalPhase(fightData, s.lastPhase));
+  $('sum-strat').textContent = fightData.reference.strat.toUpperCase();
+  $('sum-outcome').textContent = fightData.id === 'dsr' ? t('dsr.counts', s) : '';
+  $('partial-note').hidden = result.players.length >= 8;
+  $('partial-note').textContent = t('dsr.partial', { n: result.players.length });
+  $('h-sum').textContent = t('an.sum', { name: pull.fight.name || fightData.id.toUpperCase(), dur: fmtTime(s.duration) }) + ` (${s.kill ? t('an.kill') : [t('an.wipe'), reached].filter(Boolean).join(' ')})`;
   $('sample-note').hidden = !pull.meta?.sample;
-  $('sample-note').textContent = t('an.sample.note');
-  renderPull($('p4'), { pull, fight: fightData, result });
+  $('sample-note').textContent = t(fightData.id === 'dsr' ? 'an.sample.dsr.note' : 'an.sample.note');
+  renderPull($('p4'), { pull, fight: fightData, result, focus });
 
   const rows = result.findings.map((f, i) => ({ f, i })).filter(({ f }) => f.sev !== 'check');
   $('h-find').textContent = `${t('an.findings')} (${rows.length})`;
   $('findings').innerHTML = rows.length
     ? `<thead><tr><th>${esc(t('an.col.time'))}</th><th>${esc(t('an.col.mech'))}</th><th></th><th>${esc(t('an.col.who'))}</th><th>${esc(t('an.col.what'))}</th></tr></thead><tbody>`
-      + rows.map(({ f, i }) => `<tr class="pick" tabindex="0" data-i="${i}" aria-selected="${i === picked}"><td class="mono">${fmtTime(f.t, 1)}</td>`
-        + `<td>${f.phase ? 'P' + f.phase + ' ' : ''}${esc(f.mechLabel ? packText(fightData, f.mechLabel) : '')}</td>`
+      + rows.map(({ f, i }) => `<tr class="pick" tabindex="0" data-i="${i}" aria-selected="false"><td class="mono">${fmtTime(f.t, 1)}</td>`
+        + `<td>${esc([phaseLabel(fightData, journalPhase(fightData, f.phase)), packText(fightData, f.mechLabel)].filter(Boolean).join(' '))}</td>`
         + `<td><span class="tag ${f.sev}">${esc(t('an.sev.' + f.sev))}</span></td>`
         + `<td>${f.player != null ? who(f.player) : `<span class="muted">${esc(t('an.party'))}</span>`}</td><td>${describe(f)}</td></tr>`).join('') + '</tbody>'
     : `<tbody><tr><td class="ok">${esc(t('an.none'))}</td></tr></tbody>`;
-  for (const tr of $('findings').querySelectorAll('tr.pick')) {
-    const pick = () => { picked = parseInt(tr.dataset.i, 10); for (const o of $('findings').querySelectorAll('tr.pick')) o.setAttribute('aria-selected', String(o === tr)); renderArena(result.findings[picked]); };
+  statusTips($('findings'));
+  const selectable = $('findings').querySelectorAll('tr.pick');
+  for (const tr of selectable) {
+    const finding = result.findings[Number(tr.dataset.i)];
+    const pick = () => {
+      for (const row of selectable) row.setAttribute('aria-selected', String(row === tr));
+      renderArena(finding);
+      focusFinding(finding);
+    };
     tr.addEventListener('click', pick);
     tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
   }
-  renderArena(picked >= 0 ? result.findings[picked] : null);
-  // a pull that never reaches P4 has nothing else to show
-  if (!(s.lastPhase >= 4)) $('others').open = true;
+  renderArena(null);
+  // Show wipe causes immediately, including when there is no mechanic view.
+  $('others').open = $('p4').hidden || (!s.kill && rows.length > 0);
 }
 
 async function main() {
   applyTexts();
   header('analyze');
+  let groups;
   try {
     const [list, siteInfo] = await Promise.all([fights(), site()]);
     info = siteInfo;
-    // only TEA has analysis rules (site/analysis/tea.toml): the other fights are announced, not analysed
-    const analysed = list.find((f) => f.id === 'tea') || list[0];
-    const soon = list.filter((f) => f !== analysed).map((f) => f.names?.[lang()] || f.names?.en || f.id);
+    packs = list.filter((f) => f.encounters?.length);
+    $('supported').hidden = !packs.length;
+    $('supported').textContent = t('an.supported', { fights: packs.map((f) => f.id.toUpperCase()).join(' · ') });
+    const soon = list.filter((f) => !f.encounters?.length).map((f) => f.names?.[lang()] || f.names?.en || f.id);
     $('soon').hidden = !soon.length;
     $('soon').textContent = t('an.soon', { fights: soon.join(', ') });
-    analysedId = analysed.id;
-    fightData = await loadFight(analysedId);
-    renderSamples(list);
+    groups = sampleGroups(list);
+    renderSamples(list, groups);
   } catch (e) { status(errorText(e), 'error'); return; }
   renderKey();
+  busy(false);
   $('go').addEventListener('click', go);
   $('link').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   $('link').addEventListener('input', () => { $('fight-row').hidden = true; listed = null; });
-  const open = (id) => { $('link').value = `https://www.fflogs.com/reports/${listed.code}#fight=${id}`; go(); };
-  $('pull').addEventListener('change', () => open($('pull').value));
+  $('pull').addEventListener('change', () => openReportPull($('pull').value));
   for (const [button, by] of [['prev', -1], ['next', 1]]) {
     $(button).addEventListener('click', () => {
       const i = $('pull').selectedIndex + by;
-      if (i >= 0 && i < $('pull').options.length && !$('go').disabled) open($('pull').options[i].value);
+      if (i >= 0 && i < $('pull').options.length && !$('go').disabled) openReportPull($('pull').options[i].value);
     });
   }
-  $('sample').addEventListener('click', useSample);
-  $('sample-pick').addEventListener('change', useSample);
+  $('sample').addEventListener('click', () => useSample());
+  $('sample-pick').addEventListener('change', () => useSample());
   $('key-save').addEventListener('click', saveAndTest);
   $('key-forget').addEventListener('click', () => { forgetKey(); renderKey(); $('key-msg').textContent = t('an.key.forgotten'); $('key-msg').className = 'small'; });
   const q = new URLSearchParams(location.search);
-  if (q.get('sample')) useSample();
-  else if (q.get('report')) {
-    $('link').value = `https://www.fflogs.com/reports/${q.get('report')}${q.get('fight') ? '#fight=' + q.get('fight') : ''}`;
+  if (q.has('sample')) {
+    const sample = selectSample(groups, q.get('sample'));
+    if (sample) {
+      $('sample-pick').value = sample.file;
+      useSample(q);
+    } else status(t('an.err.sample'), 'error');
+  } else if (q.get('report')) {
+    const requested = q.get('fight') || new URLSearchParams(location.hash.slice(1)).get('fight');
+    $('link').value = `https://www.fflogs.com/reports/${q.get('report')}${requested ? '#fight=' + requested : ''}`;
     go();
   }
   document.title = t('an.pagetitle');

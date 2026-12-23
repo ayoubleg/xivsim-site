@@ -38,13 +38,18 @@ if _monorepo():
 
 
 def sim_root():
-    """Checkout of the xivsim repository (packs/, crates/app, tools/names)."""
+    """Checkout of the xivsim repository (packs/ and crates/app)."""
     v = os.environ.get("XIVSIM_ROOT")
     if v:
         return Path(v)
     if _monorepo():
         return _monorepo()
     raise SystemExit("XIVSIM_ROOT is not set (checkout of the xivsim repository). Copy .env.example to .env and fill it in.")
+
+
+def tools_root():
+    v = os.environ.get("XIVSIM_TOOLS_ROOT")
+    return Path(v) if v else _monorepo() or sim_root().parent / "xivsim-tools"
 
 
 def extract_root():

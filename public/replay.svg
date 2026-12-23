@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+<defs>
+<linearGradient id="r" x1="0%" y1="100%" x2="95%" y2="10%">
+<stop stop-color="#fc5139"/>
+<stop offset=".55" stop-color="#b31b2c"/>
+<stop offset="1" stop-color="#fc5139"/>
+</linearGradient>
+<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+<rect width="128" height="128" fill="white"/>
+<path d="M64 34 A34 34 0 1 1 63.99 34 Z M42 28 L67 34 L54 56Z" fill="black" stroke="black" stroke-width="5" stroke-linejoin="round"/>
+</mask>
+</defs>
+<g mask="url(#cut)">
+<g transform="translate(-4 -10) scale(1.09 1.12)">
+<path fill="url(#r)" fill-rule="evenodd" d="M12 80 Q6 45 35 27 L28 35 Q52 15 87 27 Q65 21 47 32 Q60 27 72 31 L65 33 Q44 33 32 48 Q17 63 30 84 L24 80 Q34 103 62 101 L58 105 Q76 106 88 92 Q79 110 58 112 L70 113 Q42 120 20 97 L28 101 Q14 88 14 67Z M24 80 Q18 58 37 43 Q15 54 24 80Z M18 55 Q23 40 49 30 Q26 36 18 55Z"/>
+<path fill="url(#r)" fill-rule="evenodd" d="M79 49 L123 13 L109 30 L116 26 L91 49 L96 42Z M85 57 L103 45 L99 51 L118 37 Q107 53 99 56 L102 53Z M43 92 L52 85 L38 91 L41 86 L12 111Z M81 91 L87 81 L86 91 L96 89 L85 95 L83 105 L80 97 L73 98Z"/>
+</g>
+</g>
+<path fill="#f8f2e7" fill-rule="evenodd" d="M93 50 A34 34 0 1 1 48 38 L42 28 L67 34 L54 56 L51 46 A26 26 0 1 0 87 56Z M56 51 L81 67 L56 83Z"/>
+</svg>

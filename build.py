@@ -6,7 +6,8 @@ Usage: python -I site/build.py [--fights tea] [--packs packs] [--out site/data] 
 Reads only committed logic files (pack.toml, ids.toml, phases/*/timeline.toml, strats/*/strat.toml, waymarks/*.json,
 locales): never `game/` nor `players/`. With `xivsim-cli` available (newest `target*/release/xivsim-cli.exe`, or
 `--cli`), it also runs one clean full pull of the default strat and keeps a reduced reference of the journal: boss
-casts, action effects, statuses and the positions of the 8 seats twice a second. The strat viewer plays that reference
+casts, action effects, statuses and positions twice a second, plus the frames just before LPDU bot moves.
+The strat viewer plays that reference
 mechanic by mechanic and the FF Logs analysis compares a pull with it.
 
 Output: <out>/index.json (the fights), <out>/<fight>.json and <out>/help.json (site/tools/export_help.py: the key
@@ -151,11 +152,28 @@ def run_reference(cli, pack_dir, strat, journal):
     return True
 
 
-def reduce_journal(path, strat):
+def before_moves(fight_dir, strat, phases):
+    """Keep the last frame before each LPDU move. Interpolating across a
+    departure would show the party spreading before the stack resolves."""
+    ticks = set()
+    for phase in phases:
+        path = fight_dir / "strats" / strat / "phases" / phase["id"] / "timeline.toml"
+        # TEA schedules bot callbacks alongside the fight events. Keep its
+        # Limit Cut and Nisi samples exactly as recorded by the old guide.
+        if fight_dir.name == "tea" and phase["id"] != "p2":
+            path = fight_dir / "phases" / phase["id"] / "timeline.toml"
+        if path.is_file():
+            for entry in load_toml(path).get("entry", []):
+                if "t" in entry and entry["t"] > 0:
+                    ticks.add((phase["journal_phase"], round(entry["t"] * 60) - 1))
+    return ticks
+
+
+def reduce_journal(path, strat, extra_ticks=()):
     """The journal of a full pull, reduced to what the pages use. Times: `t` = seconds in the phase, `pt` = seconds of
     the pull. Positions in game coordinates (x east, z south, centre of TEA (100, 100)), rounded to 0.1 y."""
     npcs, phases, casts, effects, statuses, marks, tethers, frames = {}, {}, [], [], [], [], [], []
-    header, verdict = {}, {}
+    header, verdict, draws = {}, {}, {}
     npc_order = []
     # where everybody is as the journal goes: {id: [x, z, facing in compass degrees]}
     now, faces, npc_hp, open_status = {}, [], [], {}
@@ -182,7 +200,7 @@ def reduce_journal(path, strat):
                 if ph is not None:
                     p = phases.setdefault(ph, {"phase": ph, "pt0": round(d["pt"] - d["t"], 3), "end": d["t"]})
                     p["end"] = round(d["t"], 3)
-                if d["f"] % FRAME_EVERY == 0:
+                if d["f"] % FRAME_EVERY == 0 or (extra_ticks and (ph, round(d["t"] * 60)) in extra_ticks):
                     seats = {e["id"]: e for e in d["ents"]}
                     row = []
                     for r in ROLES:
@@ -198,7 +216,11 @@ def reduce_journal(path, strat):
             elif ty == "event":
                 ev = d.get("ev")
                 base = {"t": round(d["t"], 2), "pt": round(d["pt"], 2)}
-                if ev == "npc_spawned":
+                if ev == "rng_draw" and d.get("kind") == "choice":
+                    # The full-pull header only lists P1. Later draws locate map effects
+                    # that are absent from the NPC track, such as DSR's gaze on the wall.
+                    draws[d["key"]] = d["result"]
+                elif ev == "npc_spawned":
                     npcs[d["id"]] = {"id": d["id"], "name": d.get("name"), "oid": d.get("oid"), "name_id": d.get("name_id"), "hitbox": d.get("hitbox")}
                     now[d["id"]] = [d.get("x", 100.0), d.get("z", 100.0), d.get("face", 0)]
                 elif ev == "npc_teleport":
@@ -239,6 +261,7 @@ def reduce_journal(path, strat):
             e["phase"] = phase_of(e["pt"])
     return {
         "strat": strat,
+        "draws": draws,
         "choices": [{"key": c.get("key"), "label": c.get("label"), "option": c.get("option"), "value": c.get("value")} for c in header.get("choices", [])],
         "clean": bool(verdict.get("clean")),
         "duration": verdict.get("pt"),
@@ -341,6 +364,33 @@ def has_reference(path):
         return False
 
 
+def build_phases(fight_dir, pack):
+    phases = []
+    for journal_phase, phase in enumerate(pack.get("phase", []), start=1):
+        phase_id = phase["id"]
+        number = re.fullmatch(r"p(\d+)", phase_id)
+        doc = load_toml(fight_dir / phase["dir"] / "timeline.toml")
+        starts = {s["key"]: s for s in doc.get("start", [])}
+        entries = [{"t": e.get("t"), "call": e.get("call")} for e in doc.get("entry", []) if isinstance(e.get("t"), (int, float))]
+        last = max([e["t"] for e in entries], default=0.0)
+        mechs = []
+        for m in doc.get("mechanic", []):
+            st = starts.get(m.get("start"), {})
+            mechs.append({"key": m["key"], "label": m.get("label", m["key"]), "start_key": m.get("start"),
+                          "start": st.get("t", 0.0), "end": m.get("end", last + 0.5), "choices": m.get("choices", [])})
+        phases.append({
+            "id": phase_id,
+            "number": int(number[1]) if number else None,
+            "journal_phase": journal_phase,
+            "label": phase["label"],
+            "arena": phase.get("arena"),
+            "starts": [{"key": s["key"], "label": s.get("label", s["key"]), "t": s.get("t", 0.0)} for s in doc.get("start", [])],
+            "mechanics": mechs,
+            "entries": entries,
+        })
+    return phases
+
+
 def build_fight(packs, fight, out, cli, journal, want_reference):
     fight_dir = packs / fight
     pack = load_toml(fight_dir / "pack.toml")
@@ -361,32 +411,7 @@ def build_fight(packs, fight, out, cli, journal, want_reference):
             for role, v in load_toml(p).get("role", {}).items():
                 party.setdefault(role, {}).update({"job": v.get("job")})
 
-    phases = []
-    for pdir in sorted((fight_dir / "phases").iterdir()):
-        tl = pdir / "timeline.toml"
-        if not tl.is_file():
-            continue
-        doc = load_toml(tl)
-        starts = {s["key"]: s for s in doc.get("start", [])}
-        arena = None
-        params = pdir / "params.toml"
-        if params.is_file():
-            arena = load_toml(params).get("arena")
-        entries = [{"t": e.get("t"), "call": e.get("call")} for e in doc.get("entry", []) if isinstance(e.get("t"), (int, float))]
-        last = max([e["t"] for e in entries], default=0.0)
-        mechs = []
-        for m in doc.get("mechanic", []):
-            st = starts.get(m.get("start"), {})
-            mechs.append({"key": m["key"], "label": m.get("label", m["key"]), "start_key": m.get("start"),
-                          "start": st.get("t", 0.0), "end": m.get("end", last + 0.5), "choices": m.get("choices", [])})
-        phases.append({
-            "id": pdir.name,
-            "number": int(re.sub(r"\D", "", pdir.name) or 0),
-            "arena": arena,
-            "starts": [{"key": s["key"], "label": s.get("label", s["key"]), "t": s.get("t", 0.0)} for s in doc.get("start", [])],
-            "mechanics": mechs,
-            "entries": entries,
-        })
+    phases = build_phases(fight_dir, pack)
     phase_ids = [p["id"] for p in phases]
 
     strats = {}
@@ -412,14 +437,15 @@ def build_fight(packs, fight, out, cli, journal, want_reference):
 
     reference = None
     default_strat = meta.get("default_strat") or (meta.get("strats") or [None])[0]
+    extra_ticks = before_moves(fight_dir, default_strat, phases) if default_strat else ()
     if journal:
-        reference = reduce_journal(journal, default_strat)
+        reference = reduce_journal(journal, default_strat, extra_ticks)
     elif want_reference and cli:
         with tempfile.TemporaryDirectory() as tmp:
             j = Path(tmp) / "reference.jsonl"
             print(f"  reference run: {cli.name} run {fight_dir.name} --full-pull --strat {default_strat}")
             if run_reference(cli, fight_dir, default_strat, j):
-                reference = reduce_journal(j, default_strat)
+                reference = reduce_journal(j, default_strat, extra_ticks)
     elif want_reference:
         print("  no xivsim-cli found: no reference run (the strat viewer shows the tables only, the analysis has no timeline of casts)", file=sys.stderr)
     bots = run_bots(cli, fight_dir, default_strat, rules.get("bots", [])) if reference and cli else {}
@@ -454,8 +480,11 @@ def build_fight(packs, fight, out, cli, journal, want_reference):
     target.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"  {shown(target)}: {target.stat().st_size / 1e6:.2f} MB, {len(phases)} phases, {len(strats)} strats, reference: {'yes' if reference else 'no'}")
     return {"id": doc["id"], "name": doc["name"], "version": doc["version"], "default_strat": default_strat,
+            "encounters": rules.get("fflogs", {}).get("encounters", []),
             "strats": [{"key": k, "label": v["label"]} for k, v in strats.items()],
-            "phases": [{"id": p["id"], "number": p["number"], "starts": p["starts"], "mechanics": [{"key": m["key"], "label": m["label"]} for m in p["mechanics"]]} for p in phases],
+            "phases": [{"id": p["id"], "number": p["number"], "journal_phase": p["journal_phase"],
+                        "label": p["label"], "starts": p["starts"],
+                        "mechanics": [{"key": m["key"], "label": m["label"]} for m in p["mechanics"]]} for p in phases],
             "names": {lang: t.get(doc["name"], doc["name"]) for lang, t in texts.items()},
             "reference": bool(reference)}
 

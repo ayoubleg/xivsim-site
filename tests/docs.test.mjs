@@ -54,6 +54,9 @@ test('the four languages have exactly the same texts of the page (en, fr, de, ja
 test('every quoted label, game name and link of the texts resolves', () => {
   const sections = new Set([...SECTIONS.map((s) => s.id), ...ANCHORS]);
   const pages = new Set(fs.readdirSync(new URL('../public/', import.meta.url)).map((f) => `/${f}`).concat('/'));
+  // /play/ is served from the separate WebGPU bundle.
+  assert.ok(fs.existsSync(path.join(simRoot(), 'web/index.html')));
+  pages.add('/play/');
   for (const [l, texts] of Object.entries(TEXTS)) {
     for (const [key, s] of Object.entries(texts)) {
       for (const [, k] of s.matchAll(/\{((?:ui|x)-[a-z0-9-]+)\}/g)) assert.ok(help.labels[k]?.[l], `${l} ${key}: label {${k}} not exported`);
@@ -64,6 +67,25 @@ test('every quoted label, game name and link of the texts resolves', () => {
     }
   }
   for (const [, keys] of FIXED) for (const k of keys) if (!k.startsWith('=')) assert.ok(help.labels[k], `fixed key label ${k} not exported`);
+});
+
+test('settings cover the actual video and audio menus, including the camera tab', () => {
+  const menu = SECTIONS.find(s => s.id === 'settings').blocks;
+  const groups = menu.filter(([type]) => type === 'settings').map(([, keys]) => keys);
+  const rows = groups.flat();
+  assert.equal(new Set(rows).size, rows.length);
+  const source = file => fs.readFileSync(path.join(simRoot(), 'crates/app/src/ui', file), 'utf8');
+  for (const file of ['video.rs', 'audiomenu.rs']) {
+    const labels = source(file).split('pub fn label(')[1].split('\n    }')[0];
+    const ids = [...labels.matchAll(/=> "(ui-vid-[\w-]+)"/g)].map(m => m[1]);
+    assert.ok(ids.length > 0);
+    for (const id of ids) assert.ok(rows.includes(id), id);
+  }
+  for (const label of rows) {
+    for (const lang of ['en', 'fr', 'de', 'ja']) assert.ok(help.labels[label]?.[lang], label);
+  }
+  const display = groups.find(g => g.includes('ui-vid-mode'));
+  assert.ok(display.includes('ui-vid-zoom-limits') && display.includes('ui-vid-overview'));
 });
 
 test('the Help page is in the navigation', () => {

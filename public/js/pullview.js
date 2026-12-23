@@ -1,10 +1,15 @@
 // Display of the mechanic views (phases.js): phase and mechanic tabs, the draws of the pull, the moments, the arena
 // with areas, enemies, facings and movements, and the table of who had what and who got something wrong.
-import { addTexts, t, gameName, fmtTime, esc } from './common.js';
+import { addTexts, t, phaseLabel, gameName, packText, fmtTime, esc } from './common.js';
+import { journalPhase } from './analysis.js';
+import { guideLink } from './analysis-source.js';
 import { analyse, TEXTS } from './phases.js';
 import { botPlaces } from './mechanics.js';
 import { JOBS, sameSecond } from './core.js';
-import { waymarkSvg } from './arena.js';
+import { replayMoments } from './dsr.js';
+import { cometMap, dropDistance, dropText, dropWave, placementMap, reviewTable, towerMap } from './dsr-review.js';
+import { statusBadge, statusTips } from './status-badge.js';
+import { arenaViewBox, groupBotSpots, jobLabels, waymarkSvg, waymarksFor } from './arena.js';
 
 addTexts(TEXTS);
 addTexts({
@@ -44,15 +49,51 @@ addTexts({
 const KIND = { PLD: 'tank', WAR: 'tank', DRK: 'tank', GNB: 'tank', WHM: 'healer', SCH: 'healer', AST: 'healer', SGE: 'healer' };
 const TONE = { def: '#e06fb0', aa: '#e8a14a', stack: '#4fc3e8', spread: '#b06fd8', jump: '#e8a14a', unsafe: '#e0625c', safe: '#5fd68a', next: '#e8c552', water: '#4f8fe8', lightning: '#b06fd8', fire: '#ff8a3d', ice: '#9fe0ff', light: '#e8c552', dark: '#b06fd8', 'light beacon': '#ffe27a', 'dark beacon': '#d48bff', arrest: '#5fd68a', restrain: '#4fc3e8', boss: '#e0625c', none: '#8a93a6' };
 const color = (tone) => TONE[tone] || '#8a93a6';
-const sel = { mech: null, step: 0, player: null, bots: false };
+const sel = { mech: null, step: 0, player: null, bots: false, hidePlayers: false, rings: true, lock: true, drops: true };
 let ctx = null;
 
-export function renderPull(root, { pull, fight, result }) {
-  const views = analyse(pull);
+export function renderPull(root, { pull, fight, result, focus }) {
+  // Delayed wipe deaths can fall in the next mechanic's time slot before
+  // anything actually happens there. Keep those KOs in the event journal.
+  const views = analyse(pull, fight, result).filter((v) =>
+    fight.id !== 'dsr' || v.steps.some((step) => step.aid !== 'death'));
+  root.hidden = !views.length;
+  if (ctx?.pull !== pull) { sel.mech = null; sel.player = null; sel.step = 0; }
   let bots = null;
   try { bots = botPlaces(pull, fight, result); } catch (e) { console.error('sim bots', e); }
-  ctx = { root, pull, fight, views, bots };
-  if (!views.some((v) => v.key === sel.mech)) { sel.mech = (views.find((v) => v.mistakes) || views[0])?.key ?? null; sel.step = 0; }
+  ctx = { root, pull, fight, views, bots, roles: result.roles };
+  const requested = focus && views.find((v) => v.mech === focus.mech && journalPhase(fight, v.phase)?.id === focus.phase);
+  if (requested) {
+    openMechanic(requested);
+    sel.player = result.players.find((p) => p.role === focus.role)?.id ?? null;
+  } else if (!views.some((v) => v.key === sel.mech)) openMechanic(views.find(hasFailure) || views[0]);
+  draw();
+}
+
+// Start on the cause if available. A tower failure can precede the first
+// death by several seconds and concerns the group, not just the first KO.
+function openMechanic(view) {
+  sel.mech = view?.key ?? null;
+  sel.step = 0;
+  if (ctx.fight.id !== 'dsr' || !view?.findingCount) return;
+  const first = view.steps.findIndex((s) => s.group.length);
+  const index = Math.min(first >= 0 ? first : Infinity, view.first?.step ?? Infinity);
+  if (!Number.isFinite(index)) return;
+  const moments = replayMoments(view.steps);
+  sel.step = moments.findIndex((m) => m.parts.includes(view.steps[index]));
+}
+
+/** Follow a row picked in the findings table. DSR carries the actual finding
+ * on its step, so even two simultaneous failures select the right moment. */
+export function focusFinding(finding) {
+  if (!finding || ctx?.fight.id !== 'dsr') return;
+  const view = ctx.views.find((v) => v.phase === finding.phase && v.mech === finding.mech);
+  if (!view) return;
+  const index = replayMoments(view.steps).findIndex((m) => m.parts.some((s) => s.findings.includes(finding)));
+  if (index < 0) return;
+  sel.mech = view.key;
+  sel.player = finding.player ?? null;
+  sel.step = index;
   draw();
 }
 
@@ -65,6 +106,7 @@ function areaSvg(a) {
   const [x, y] = a.at;
   const soft = a.tone === 'next';
   const style = `fill="${c}" fill-opacity="${soft || a.r > 20 ? 0.04 : 0.15}" stroke="${c}" stroke-opacity="${soft ? 0.6 : 0.85}" stroke-width="0.18"${soft ? ' stroke-dasharray="0.8 0.6"' : ''}`;
+  if (a.shape === 'ring') return `<path d="${ring(x, y, a.r)}${a.inner ? ring(x, y, a.inner) : ''}" fill-rule="evenodd" ${style}/>`;
   if (a.shape === 'circle') return `<circle cx="${x}" cy="${y}" r="${a.r}" ${style}/>`;
   // path: what something of radius r sweeps on its way from `at` to `to`, with the way of its centre
   if (a.shape === 'path') return `<line x1="${x}" y1="${y}" x2="${a.to[0]}" y2="${a.to[1]}" stroke="${c}" stroke-width="${2 * a.r}" stroke-linecap="round" stroke-opacity="0.22"/><line x1="${x}" y1="${y}" x2="${a.to[0]}" y2="${a.to[1]}" stroke="${c}" stroke-opacity="0.85" stroke-width="0.18" stroke-dasharray="0.9 0.5"/>`;
@@ -91,40 +133,127 @@ function npcSvg(n) {
   return out;
 }
 
+const hasFailure = (v) => v.findingCount ?? v.mistakes;
+
 function draw() {
   const { root, pull, fight, views, bots } = ctx;
   if (!views.length) { root.innerHTML = `<p class="note">${esc(t('pv.none'))}</p>`; return; }
   const v = views.find((x) => x.key === sel.mech) || views[0];
-  const moments = sameSecond(v.steps);
+  const dsr = fight.id === 'dsr';
+  const phase = journalPhase(fight, v.phase);
+  const moments = dsr ? replayMoments(v.steps) : sameSecond(v.steps);
   sel.step = Math.max(0, Math.min(sel.step, moments.length - 1));
   const s = moments[sel.step];
-  const title = (m) => m.parts.map((p) => t(p.key, p.vars)).join(' + ');
+  const title = (m) => [...new Set(m.parts.filter((p) => p.aid !== 'death').map((p) => {
+    const spell = t(p.key, p.vars);
+    return p.casting ? t('dsr.cast', { spell }) : spell;
+  }))].join(' + ') || fmtTime(m.t, 1);
   const actor = (id) => pull.actors.find((a) => a.id === id);
+  const playerName = (id) => {
+    const name = actor(id)?.name || '';
+    return pull.meta?.sample ? name : name.split(' ')[0];
+  };
   const job = (id) => JOBS[actor(id)?.subType] || '?';
   const kind = (id) => KIND[job(id)] || 'dps';
-  const status = (sid) => gameName(fight, 'Status', sid, pull.abilities?.find((a) => a.gameID === 1000000 + sid)?.name || `#${sid}`).replace(/^[^:]+:\s*/, '');
+  const status = (sid) => gameName(fight, 'Status', sid, pull.abilities?.find((a) => a.gameID === 1000000 + sid)?.name || `#${sid}`);
   const button = (attr, val, on, html) => `<button type="button" ${attr}="${esc(val)}" aria-pressed="${on}">${html}</button>`;
-  const badge = (list) => { const n = list.reduce((a, x) => a + x.mistakes, 0); return n ? `<span class="tag fail">✕ ${n}</span>` : '<span class="tag ok">✓</span>'; };
+  const badge = (list) => {
+    const n = list.reduce((a, x) => a + hasFailure(x), 0);
+    if (dsr && n) {
+      const ko = list.reduce((count, v) => count + v.steps.reduce((k, s) => k + s.findings.filter((f) => f.sev === 'death').length, 0), 0);
+      const counts = [n > ko && `✕ ${n - ko}`, ko && `${ko} ${t('dsr.ko')}`].filter(Boolean);
+      return `<span class="tag fail">${esc(counts.join(' · '))}</span>`;
+    }
+    return n ? `<span class="tag fail">✕ ${n}</span>` : '<span class="tag ok">✓</span>';
+  };
+  const noteText = (n) => {
+    if (n.placement) return dropText(n.placement);
+    const what = t(n.key, n.vars);
+    if (!n.kind) return what;
+    const key = 'an.f.' + n.kind;
+    const message = t(key, { what, status: n.sid ? status(n.sid) : '' });
+    return message === key ? what : message;
+  };
+  const noteHtml = (n) => {
+    const icon = n.sid && statusBadge(n.sid, status(n.sid));
+    if (icon && n.kind === 'status_hit') {
+      return esc(t('an.f.status_hit')).replace(/\{(what|status)\}/g,
+        (_, field) => field === 'what' ? esc(t(n.key, n.vars)) : icon);
+    }
+    if (icon && n.key === '@Status:' + n.sid) {
+      return n.kind === 'expired' ? esc(t('an.f.expired')).replace('{what}', () => icon) : icon;
+    }
+    return esc(noteText(n));
+  };
+  const groupWarning = (g) => {
+    if (g.placement) return dropText(g.placement);
+    if (g.empty) return t('dsr.empty') + ' × ' + g.empty;
+    const { count, min, max, rule } = g;
+    if (count != null) {
+      const bounds = min != null && max != null && min !== max ? 'range' : min != null && count < min ? 'low' : 'high';
+      const key = 'an.f.targets.' + bounds;
+      const message = t(key, { what: t(g.key), n: count, min, max });
+      if (message !== key) {
+        const who = g.missing?.map((id) => job(id) + ' ' + playerName(id)).join(', ');
+        return who ? message + ' · ' + t('an.f.missing', { who }) : message;
+      }
+    }
+    const message = rule && packText(fight, rule);
+    const reason = message && message !== rule && !message.includes('{') ? message : [t('dsr.group'), t(g.key)].join(' · ');
+    return g.expected ? `${reason} · ${t('dsr.tower')} · ${job(g.expected)} ${playerName(g.expected)}` : reason;
+  };
 
   const phases = [...new Set(views.map((x) => x.phase))].sort();
-  let html = `<div class="seg" role="group">${phases.map((p) => button('data-ph', p, p === v.phase, `P${p} ${badge(views.filter((x) => x.phase === p))}`)).join('')}</div>`
-    + `<div class="seg" role="group">${views.filter((x) => x.phase === v.phase).map((x) => button('data-m', x.key, x === v, `${esc(t(x.title))} ${badge([x])}`)).join('')}</div>`
-    + `<div class="p4-chips"><span class="muted mono">@ ${fmtTime(v.anchor)}</span>${v.chips.map((c) => `<span><span class="muted">${esc(t(c.label, c.vars))}</span> <b>${esc(c.values.map((k) => t(k)).join(' → '))}</b></span>`).join('')}</div>`;
-  if (v.first) {
+  const mechanicTitle = (x) => {
+    const name = t(x.title);
+    // P7 repeats three named sequences. Distinguish their tabs even if the
+    // report ended before the next occurrence.
+    const repeat = dsr && x.phase === 8 && /^(exa|akh|giga)(\d+)$/.exec(x.mech);
+    return repeat ? `${name} · ${repeat[2]}` : name;
+  };
+  let html = `<div class="seg" role="group">${phases.map((p) => button('data-ph', p, p === v.phase, `${esc(phaseLabel(fight, journalPhase(fight, p)))} ${badge(views.filter((x) => x.phase === p))}`)).join('')}</div>`
+    + `<div class="seg" role="group">${views.filter((x) => x.phase === v.phase).map((x) => button('data-m', x.key, x === v, `${esc(mechanicTitle(x))} ${badge([x])}`)).join('')}</div>`
+    + `<div class="p4-chips"><span class="muted mono">${dsr && s ? `${t('dsr.pull')} ${fmtTime(s.t, 1)} · ${esc(phaseLabel(fight, phase))} ${fmtTime(Math.max(0, s.pt), 1)}` : '@ ' + fmtTime(v.anchor)}</span>${v.chips.map((c) => `<span><span class="muted">${esc(t(c.label, c.vars))}</span> <b>${esc(c.values.map((k) => t(k)).join(' → '))}</b></span>`).join('')}</div>`;
+  if (dsr) {
+    const url = guideLink(location, fight, phase, v.mech, ctx.roles[sel.player], s);
+    html += `<p class="small"><a href="${esc(url)}" target="_blank" rel="noopener">${esc(t('dsr.guide'))} ↗</a></p>`;
+  }
+  const groupStep = v.steps.findIndex((part) => part.group?.length);
+  const firstGroup = groupStep >= 0 && (!v.first || groupStep <= v.first.step) ? v.steps[groupStep].group[0] : null;
+  if (firstGroup) {
+    const at = moments.findIndex((m) => m.parts.includes(v.steps[groupStep]));
+    html += `<div class="pv-first"><b class="error">${esc(groupWarning(firstGroup))}</b> ${button('data-s', at, at === sel.step, esc(title(moments[at])))}</div>`;
+  } else if (v.first) {
     const at = moments.findIndex((m) => m.parts.includes(v.steps[v.first.step]));
     const f = moments[at];
-    const who = v.first.rows.map((r) => `<li><b class="role-${kind(r.id)}">${job(r.id)}</b> ${esc(r.died ? t('pv.died') : r.notes.map((n) => t(n.key, n.vars)).join(', '))}</li>`).join('');
-    html += `<div class="pv-first"><p><b class="error">${esc(t('pv.first'))}</b> ${button('data-s', at, at === sel.step, `${esc(title(f))}<span class="muted mono small">+${Math.round(f.t - v.anchor)}s</span>`)}</p><ul class="small">${who}</ul></div>`;
+    const who = v.first.rows.map((r) => `<li><b class="role-${kind(r.id)}">${job(r.id)}</b> ${esc(playerName(r.id))} · ${esc(r.died ? t('pv.died') : r.notes.map(noteText).join(', '))}</li>`).join('');
+    const first = dsr && v.first.rows.every((r) => r.died) ? 'dsr.firstDeath' : 'pv.first';
+    html += `<div class="pv-first"><p><b class="error">${esc(t(first))}</b> ${button('data-s', at, at === sel.step, `${esc(title(f))}<span class="muted mono small">+${Math.round(f.t - v.anchor)}s</span>`)}</p><ul class="small">${who}</ul></div>`;
   }
   if (!s) { root.innerHTML = html; wire(); return; }
-  html += `<div class="seg" role="group">${moments.map((x, i) => button('data-s', i, i === sel.step, `${esc(title(x))}<span class="muted mono small">+${Math.round(x.t - v.anchor)}s</span>${x.rows.some((r) => r.bad) ? ' <span class="error">✕</span>' : ''}`)).join('')}</div>`;
+  html += `<div class="seg" role="group">${moments.map((x, i) => {
+    if (x.aid === 'death') return '';
+    const drop = v.review?.drops?.find((d) => x.parts.includes(d.step));
+    const bad = x.rows.some((r) => r.bad) || x.parts.some((p) => p.group?.length);
+    const name = drop ? '№' + drop.n : title(x);
+    return button('data-s', i, i === sel.step, `${esc(name)}<span class="muted mono small">+${Math.round(x.t - v.anchor)}s</span>${bad ? ' <span class="error">✕</span>' : ''}`);
+  }).join('')}</div>`;
+  for (const g of s.parts.flatMap((p) => p.group || [])) {
+    if (g === firstGroup || (firstGroup && groupWarning(g) === groupWarning(firstGroup))) continue;
+    html += `<p class="error small">${esc(groupWarning(g))}</p>`;
+  }
 
-  let svg = waymarkSvg(fight) + `<g clip-path="url(#p4clip)">${s.areas.filter((a) => a.at).map(areaSvg).join('')}</g>`;
+  const wave = dropWave(v.review, s);
+  const compare = sel.drops && wave?.towers.some((tower) => tower.placement);
+  let svg = waymarkSvg(fight, phase, fight.reference?.strat) + `<g clip-path="url(#p4clip)">${compare ? '' : s.areas.filter((a) => a.at).map(areaSvg).join('')}</g>`;
   svg += s.npcs.filter((n) => n.at).map(npcSvg).join('');
   for (const l of s.lines) {
     svg += `<line x1="${l.from[0]}" y1="${l.from[1]}" x2="${l.to[0]}" y2="${l.to[1]}" stroke="${color(l.tone)}" stroke-width="0.25"${l.dashed ? ' stroke-dasharray="0.9 0.5"' : ''}/>`;
     if (l.label) svg += `<text class="ln" x="${(l.from[0] + l.to[0]) / 2}" y="${(l.from[1] + l.to[1]) / 2 - 0.4}" font-size="1.2" text-anchor="middle" fill="${color(l.tone)}">${esc(l.label)}</text>`;
   }
+  const geir = s.parts.find((p) => p.lock);
+  s.showLock = !!geir && sel.lock;
+  const mapRows = s.showLock ? geir.lock.rows : s.rows;
   // the optimal spots: the sim bot holding each player's part, on the moments that ask for it
   const spots = new Map();
   for (const p of s.parts) {
@@ -137,16 +266,33 @@ function draw() {
   const gap = (r) => { const b = spots.get(r.id); return b && r.at && judged(r.id) ? Math.hypot(r.at[0] - b.at[0], r.at[1] - b.at[1]) : null; };
   /** Bots and players, their sizes times `k` (the zoom draws them smaller). */
   const people = (k) => {
-    let out = '';
-    if (sel.bots) {
-      for (const b of spots.values()) {
-        const r = s.rows.find((x) => x.id === b.player);
-        const op = sel.player === null || sel.player === b.player ? 0.95 : 0.15;
-        const col = `var(--${kind(b.player)})`;
-        out += `<g opacity="${op}">${r?.at ? `<line x1="${r.at[0]}" y1="${r.at[1]}" x2="${b.at[0]}" y2="${b.at[1]}" stroke="${col}" stroke-width="${0.15 * k}" stroke-dasharray="${0.4 * k} ${0.3 * k}"/>` : ''}<circle cx="${b.at[0]}" cy="${b.at[1]}" r="${1.25 * k}" fill="none" stroke="${col}" stroke-width="${0.25 * k}" stroke-dasharray="${0.6 * k} ${0.4 * k}"/><text x="${b.at[0]}" y="${b.at[1] + 2.5 * k}" text-anchor="middle" font-size="${k}" fill="${col}">bot ${job(b.player)}</text></g>`;
+    const labels = dsr ? jobLabels(mapRows, phase.arena) : null;
+    let out = '', names = '';
+    if (sel.bots && !s.showLock && !compare) {
+      // Only group TEA hints after Gavel. Logged positions, selections and
+      // per-player distance calculations always use the original rows.
+      const hints = !dsr && v.phase >= 3 ? groupBotSpots(spots.values())
+        : [...spots.values()].map((b) => ({ members: [b], at: b.at }));
+      for (const { members, at: [x, y] } of hints) {
+        const ids = members.map((b) => b.player);
+        const focus = ids.includes(sel.player);
+        const opacity = sel.player === null || focus ? 0.95 : 0.15;
+        const col = focus || ids.length === 1 ? `var(--${kind(focus ? sel.player : ids[0])})` : '#e5e7eb';
+        const label = ids.length > 1 ? `×${ids.length}` : job(ids[0]);
+        for (const b of members) {
+          const r = s.rows.find((row) => row.id === b.player);
+          if (!r?.at) continue;
+          const op = sel.player === null || sel.player === b.player ? 0.95 : 0.15;
+          out += `<line opacity="${op}" x1="${r.at[0]}" y1="${r.at[1]}" x2="${b.at[0]}" y2="${b.at[1]}" stroke="var(--${kind(b.player)})" stroke-width="${0.15 * k}" stroke-dasharray="${0.4 * k} ${0.3 * k}"/>`;
+        }
+        out += `<g opacity="${opacity}" data-bots="${ids.length}"><title>LPDU · ${esc(ids.map(job).join(', '))}</title>`
+          + `<circle cx="${x}" cy="${y}" r="${1.25 * k}" fill="none" stroke="${col}" stroke-width="${0.25 * k}" stroke-dasharray="${0.6 * k} ${0.4 * k}"/>`
+          + (dsr ? '' : `<text x="${x}" y="${y + 2.5 * k}" text-anchor="middle" font-size="${k}" fill="${col}">bot ${esc(label)}</text>`) + '</g>';
       }
     }
-    for (const r of s.rows) {
+    // Draw the selected player last so they are visible even in a tight stack.
+    const order = dsr && sel.player != null ? [...mapRows].sort((a, b) => (a.id === sel.player) - (b.id === sel.player)) : mapRows;
+    for (const r of order) {
       if (!r.at) continue;
       const op = sel.player === null || sel.player === r.id ? 1 : 0.15;
       const col = `var(--${kind(r.id)})`;
@@ -158,16 +304,26 @@ function draw() {
         const a = ahead(r.at, r.facing - 0.5, 1.2 * k), tip = ahead(r.at, r.facing, (s.facings || watched ? 3 : 2) * k), b = ahead(r.at, r.facing + 0.5, 1.2 * k);
         out += `<path d="M${a.join(' ')}L${tip.join(' ')}L${b.join(' ')}Z" fill="${col}"/>`;
       }
-      out += `<circle cx="${r.at[0]}" cy="${r.at[1]}" r="${1.15 * k}" fill="${r.est ? 'var(--panel)' : col}" stroke="${r.bad ? '#ff4d4d' : col}" stroke-width="${(r.bad ? 0.45 : 0.25) * k}"/>`
-        + `<text x="${r.at[0]}" y="${r.at[1] - 1.7 * k}" text-anchor="middle" font-size="${1.45 * k}" fill="var(--text)" stroke="var(--panel)" stroke-width="${0.35 * k}" paint-order="stroke">${job(r.id)}</text></g>`;
+      const pick = dsr ? ` data-actor="${r.id}"` : '';
+      out += `<circle${pick} cx="${r.at[0]}" cy="${r.at[1]}" r="${1.15 * k}" fill="${r.est ? 'var(--panel)' : col}" stroke="${r.bad ? '#ff4d4d' : col}" stroke-width="${(r.bad ? 0.45 : 0.25) * k}"/>`;
+      const label = dsr ? labels.get(r.id) : [r.at[0], r.at[1] - 2.2 * k];
+      if (label) {
+        const [x, y] = label;
+        if (dsr && Math.hypot(x - r.at[0], y - r.at[1]) > 2.5) {
+          out += `<line x1="${r.at[0]}" y1="${r.at[1]}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="0.13" pointer-events="none"/>`;
+        }
+        names += `<g${pick} opacity="${op}"><title>${esc(playerName(r.id))}</title><text x="${x}" y="${y + 0.5 * k}" text-anchor="middle" font-size="${1.45 * k}" fill="var(--text)" stroke="var(--panel)" stroke-width="${0.35 * k}" paint-order="stroke">${job(r.id)}</text></g>`;
+      }
+      out += '</g>';
     }
-    return out;
+    return out + names;
   };
-  const scenery = svg;
-  svg += people(1);
+  const comets = cometMap(v.review, s, sel.rings);
+  const scenery = svg + (compare ? placementMap(wave) : towerMap(v.review, s));
+  svg = scenery + (comets && sel.hidePlayers ? '' : people(1)) + comets;
   let zoom = '';
   if (s.zoom) {
-    const mark = (fight.waymarks?.[fight.default_strat]?.marks || Object.values(fight.waymarks || {})[0]?.marks || {})[s.zoom];
+    const mark = waymarksFor(fight, phase, fight.reference?.strat)[s.zoom];
     if (mark) {
       // centred on whoever stands around the mark, which is not exactly on it
       const near = s.rows.filter((r) => r.at && Math.hypot(r.at[0] - mark[0], r.at[1] - mark[1]) <= 8);
@@ -177,29 +333,74 @@ function draw() {
   }
 
   const tick = (ok) => (ok === true ? '<span class="ok">✓</span>' : ok === false ? '<span class="error">✕</span>' : '<span class="muted">·</span>');
-  const distance = (r) => { const d = r ? gap(r) : null; return d === null ? '<span class="muted">·</span>' : `<span class="${d > 3 ? 'error' : d > 1.5 ? '' : 'ok'}">${d.toFixed(1)} y</span>`; };
+  const distance = (r) => {
+    if (compare) {
+      const p = wave.towers.find((t) => t.dropper === r?.id)?.placement;
+      return p ? `<span class="${p.failed ? 'error' : 'ok'}">${esc(dropDistance(p.gap))}</span>` : '<span class="muted">·</span>';
+    }
+    const d = r ? gap(r) : null;
+    if (d === null) return '<span class="muted">·</span>';
+    if (dsr) return `${r.est ? '≈ ' : ''}${d.toFixed(1)} y`;
+    return `<span class="${d > 3 ? 'error' : d > 1.5 ? '' : 'ok'}">${d.toFixed(1)} y</span>`;
+  };
   const rows = v.players.map((p) => {
     const r = s.rows.find((x) => x.id === p.id);
-    const tags = p.tags.map((g) => `<span class="p4-tag" style="--c:${color(g.tone)}">${esc(g.sid ? status(g.sid) : t(g.key, g.vars))}</span>`).join(' ');
-    const now = [...(r?.notes || []).map((n) => `<span class="${n.bad ? 'error' : ''}">${esc(t(n.key, n.vars))}</span>`), r?.died ? `<span class="tag death">${esc(t('pv.died'))}</span>` : ''].filter(Boolean).join(', ');
-    return `<tr class="pick" tabindex="0" data-p="${p.id}" aria-selected="${sel.player === p.id}"${r?.bad ? ' data-bad' : ''}><td title="${esc(actor(p.id)?.name || '')}"><b class="role-${kind(p.id)}">${job(p.id)}</b><br><span class="small muted">${esc((actor(p.id)?.name || '').split(' ')[0])}</span></td>`
-      + `<td>${tags || '<span class="muted">—</span>'}</td>${v.cols.map((_, i) => `<td class="num">${tick(p.checks[i])}</td>`).join('')}${s.opt ? `<td class="num mono">${distance(r)}</td>` : ''}<td class="small">${now}</td></tr>`;
+    const currentTags = s.parts.find((part) => part.aid === 'draw')?.rows.find((x) => x.id === p.id)?.tags ?? r?.tags ?? p.tags;
+    const tags = currentTags.map((g) => (g.sid && statusBadge(g.sid, status(g.sid), g.stacks)) ||
+      `<span class="p4-tag" style="--c:${color(g.tone)}">${esc(g.sid ? status(g.sid) : t(g.key, g.vars))}${g.stacks > 1 ? ' ×' + esc(g.stacks) : ''}</span>`).join(' ');
+    const now = [...(r?.notes || []).map((n) => `<span class="${n.bad ? 'error' : ''}">${noteHtml(n)}</span>`), r?.died ? `<span class="tag death">${esc(t('dsr.ko'))} ${fmtTime(r.koTime ?? (dsr ? s.pt : s.t), 1)}</span>` : ''].filter(Boolean).join(', ');
+    const seat = dsr && ctx.roles[p.id] ? ' · ' + esc(t('role.' + ctx.roles[p.id])) : '';
+    return `<tr class="pick" tabindex="0" data-p="${p.id}" aria-selected="${sel.player === p.id}"${r?.bad ? ' data-bad' : ''}><td title="${esc(actor(p.id)?.name || '')}"><b class="role-${kind(p.id)}">${job(p.id)}${seat}</b><br><span class="small muted">${esc(playerName(p.id))}</span></td>`
+      + `<td>${tags || '<span class="muted">—</span>'}</td>${v.cols.map((_, i) => `<td class="num">${tick(p.checks[i])}</td>`).join('')}${compare || s.opt ? `<td class="num mono">${distance(r)}</td>` : ''}<td class="small">${now}</td></tr>`;
   }).join('');
 
-  html += `<div class="split p4-split"><div><svg class="p4-arena" viewBox="76 76 48 48" role="img" aria-label="${esc(t('pv.arena'))}"><defs><clipPath id="p4clip"><circle cx="100" cy="100" r="22"/></clipPath></defs>${svg}</svg>`
-    + `<label class="small row p4-bots"><input type="checkbox" id="p4-bots"${sel.bots ? ' checked' : ''}> <span>${esc(t('pv.bots'))}</span></label>${zoom}</div>`
-    + `<div class="table-wrap"><table><thead><tr><th>${esc(t('pv.job'))}</th><th>${esc(t('pv.debuff'))}</th>${v.cols.map((c) => `<th class="num"${c.title ? ` title="${esc(t(c.title))}"` : ''}>${esc(t(c.label, c.vars))}</th>`).join('')}${s.opt ? `<th class="num" title="${esc(t('pv.gapHelp'))}">${esc(t('pv.gap'))}</th>` : ''}<th>${esc(t('pv.now'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`
-    + `<p class="small muted">${esc(t('pv.help'))}</p>`;
+  const arena = phase?.arena;
+  const [cx, cy] = arena?.center || [100, 100];
+  const w = arena?.half_width;
+  const clip = arena?.shape === 'square'
+    ? `<rect x="${cx-w}" y="${cy-w}" width="${2*w}" height="${2*w}"/>`
+    : `<circle cx="${cx}" cy="${cy}" r="${arena?.radius ?? 22}"/>`;
+  const toggle = compare || (dsr && !spots.size) || s.showLock || (comets && sel.hidePlayers) ? '' : `<label class="small row p4-bots"><input type="checkbox" id="p4-bots"${sel.bots ? ' checked' : ''}> <span>${esc(t(dsr ? 'dsr.bots' : 'pv.bots'))}</span></label>`;
+  const track = geir ? `<div class="seg" role="group">${button('data-lock', 1, sel.lock, esc(t('dsr.lock')) + ' · ' + fmtTime(geir.pt - (geir.ts - geir.lock.ts) / 1000, 1))}${button('data-lock', 0, !sel.lock, esc(t('dsr.impact')) + ' · ' + fmtTime(geir.pt, 1))}</div>` : '';
+  const review = reviewTable(v.review, { moments, current: s, job, kind, status, selected: sel.player });
+  const cometOptions = comets ? `<div class="row small"><label class="row"><input id="hide-players" type="checkbox"${sel.hidePlayers ? ' checked' : ''}> ${esc(t('dsr.hide'))}</label><label class="row"><input id="comet-rings" type="checkbox"${sel.rings ? ' checked' : ''}> ${esc(t('dsr.rings'))}</label></div>` : '';
+  const compareOption = wave?.towers.some((tower) => tower.placement) ? `<label class="row small"><input type="checkbox" id="compare-drops"${compare ? ' checked' : ''}> ${esc(t('dsr.compareDrops'))}</label>` : '';
+  const gapHeading = compare ? `<th class="num">${esc(t('dsr.dropGap'))}</th>`
+    : s.opt ? `<th class="num" title="${esc(t('pv.gapHelp'))}">${esc(t('pv.gap'))}</th>` : '';
+  html += `<div class="split p4-split${comets ? ' with-comets' : ''}"><div>${track}${cometOptions}${compareOption}<svg class="p4-arena" viewBox="${arenaViewBox(arena)}" role="img" aria-label="${esc(t('pv.arena'))}"><defs><clipPath id="p4clip">${clip}</clipPath></defs>${svg}</svg>`
+    + `${toggle}${zoom}</div>`
+    + `<div>${review}`
+    + `<div class="table-wrap"><table><thead><tr><th>${esc(t('pv.job'))}</th><th>${esc(t('pv.debuff'))}</th>${v.cols.map((c) => `<th class="num"${c.title ? ` title="${esc(t(c.title))}"` : ''}>${esc(t(c.label, c.vars))}</th>`).join('')}${gapHeading}<th>${esc(t('pv.now'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`
+    + `</div><p class="small muted">${esc(t(dsr ? 'dsr.help' : 'pv.help'))}</p>`;
   root.innerHTML = html;
   wire();
 }
 
 function wire() {
   const { root, views } = ctx;
+  statusTips(root);
   const on = (selector, fn) => { for (const el of root.querySelectorAll(selector)) el.addEventListener('click', () => { fn(el); draw(); }); };
-  on('[data-ph]', (el) => { const list = views.filter((x) => x.phase === +el.dataset.ph); sel.mech = (list.find((x) => x.mistakes) || list[0]).key; sel.step = 0; });
-  on('[data-m]', (el) => { sel.mech = el.dataset.m; sel.step = 0; });
+  on('[data-ph]', (el) => { const list = views.filter((x) => x.phase === +el.dataset.ph); openMechanic(list.find(hasFailure) || list[0]); });
+  on('[data-m]', (el) => openMechanic(views.find((x) => x.key === el.dataset.m)));
   on('[data-s]', (el) => { sel.step = +el.dataset.s; });
+  on('[data-lock]', (el) => { sel.lock = !!Number(el.dataset.lock); });
   on('[data-p]', (el) => { sel.player = sel.player === +el.dataset.p ? null : +el.dataset.p; });
+  on('[data-actor]', (el) => { sel.player = sel.player === +el.dataset.actor ? null : +el.dataset.actor; });
+  for (const el of root.querySelectorAll('tr[data-p]')) {
+    el.addEventListener('keydown', (event) => {
+      if (event.target !== el) return;
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      el.click();
+      root.querySelector(`tr[data-p="${el.dataset.p}"]`)?.focus({ preventScroll: true });
+    });
+  }
   root.querySelector('#p4-bots')?.addEventListener('change', (e) => { sel.bots = e.target.checked; draw(); });
+  for (const [id, key] of [['hide-players', 'hidePlayers'], ['comet-rings', 'rings'], ['compare-drops', 'drops']]) {
+    root.querySelector('#' + id)?.addEventListener('change', (e) => {
+      sel[key] = e.target.checked;
+      draw();
+      root.querySelector('#' + id)?.focus({ preventScroll: true });
+    });
+  }
 }

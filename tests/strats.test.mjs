@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { STRATS } from '../public/js/strats/index.js';
 import { context, buildStep, bearing, ROLES, DEBUFFS, MARKS } from '../public/js/strats/lib.js';
 import { UI } from '../public/js/strats/ui.js';
+import { groupBotSpots } from '../public/js/arena.js';
 
 const fight = JSON.parse(fs.readFileSync(new URL('../data/tea.json', import.meta.url), 'utf8'));
 const strat = STRATS.tea;
@@ -93,6 +94,72 @@ test('Limit Cut: the G1 / G2 split is on the first card, and every number has it
     assert.ok(v.draw);
     assert.equal(v.cases.length, 8);
     assert.deepEqual(Object.values(v.discs).map((d) => d.text).sort(), ['1', '2', '3', '4', '5', '6', '7', '8']);
+  }
+});
+
+test('a chain of neighbours does not become an artificial stack', () => {
+  const bots = [0, 0.3, 0.6, 0.9].map((x, player) => ({ player, at: [100 + x, 98] }));
+  const before = structuredClone(bots);
+  const grouped = groupBotSpots(bots.values());
+  assert.deepEqual(grouped.map((g) => g.members.map((b) => b.player)), [[0, 1], [2, 3]]);
+  assert.deepEqual(bots, before);
+});
+
+test('TEA stacks bait both visible Protean waves, then move out', () => {
+  for (const [key, parties] of [
+    ['protean_1', [['t1', 't2'], ['h1', 'h2', 'm1', 'm2', 'r1', 'r2']]],
+    ['protean_2', [['t1', 'h1', 'r2'], ['t2', 'h2', 'm1', 'm2', 'r1']]],
+  ]) {
+    const [bait, dodge] = views(key);
+    assert.deepEqual(bait.stacks.map((g) => g.roles), parties);
+    assert.equal(bait.areas.filter((a) => a.shape === 'cone').length, 8);
+    assert.equal(dodge.stacks.length, 0);
+    for (const group of bait.stacks) {
+      for (const r of group.roles) {
+        const [x, z] = bait.players[r].at;
+        assert.ok(Math.hypot(group.at[0] - x, group.at[1] - z) < 0.25);
+      }
+    }
+  }
+});
+
+test('TEA keeps Limit Cut numbers and the Nisi assignments distinct', () => {
+  for (const m of strat.mechanics.filter((m) => m.phase === 2)) {
+    for (const card of views(m.key)) assert.deepEqual(card.stacks, []);
+  }
+  for (const card of views('wormhole').filter((v) => Object.keys(v.discs).length)) {
+    assert.equal(Object.keys(card.discs).length, 8);
+    assert.deepEqual(card.stacks, []);
+  }
+});
+
+test('TEA post-Gavel Water uses one point, leaving the other stack to the tanks', () => {
+  const pos = context(fight).at(2, 170.4);
+  const hits = fight.reference.effects.find((e) => e.phase === 2 && e.aid === 18496 && e.t > 164);
+  assert.equal(hits.targets.length, 5);
+  for (const r of hits.targets) {
+    const [x, z] = pos.p(r);
+    assert.ok(Math.hypot(x - 91.5, z - 103) < 0.21, r);
+  }
+  const [x, z] = pos.p('t1');
+  assert.ok(Math.hypot(x - pos.p('t2')[0], z - pos.p('t2')[1]) < 0.28);
+  assert.ok(Math.hypot(x - 91.5, z - 103) > 10);
+});
+
+test('TEA keeps shared destinations for Heat, Enumerations, Optical Sight and Grace', () => {
+  const sizes = (v) => v.stacks.map((g) => g.roles.length).sort();
+  const inc = views('inception');
+  assert.deepEqual(inc.slice(2).map(sizes), [[6], [3, 5], [4]]);
+  const [heat, enums] = views('wormhole').slice(-2);
+  assert.deepEqual(sizes(heat), [8]);
+  assert.deepEqual(heat.stacks[0].at, [100, 100]);
+  assert.deepEqual(sizes(enums), [2, 3, 3]);
+  assert.deepEqual(enums.stacks.map((g) => g.at), [[106, 100], [95.5, 100], [100, 93]]);
+  assert.deepEqual(views('final_word').map(sizes), [[6], [6], [], [4, 4], []]);
+  assert.deepEqual(sizes(views('fate_calibration_alpha')[1]), [3, 4]);
+  assert.deepEqual(views('fate_calibration_beta').map(sizes), [[4], [5], [4, 4], [8]]);
+  for (const n of [1, 2]) {
+    for (const v of views('almighty_judgment_' + n)) assert.deepEqual(sizes(v), [8]);
   }
 });
 

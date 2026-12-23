@@ -48,6 +48,19 @@ class ExportHelp(unittest.TestCase):
         self.assertEqual(by_id["move_forward"]["keys"]["azerty"]["fr"], "Z")
         self.assertTrue(by_id["target_prev"]["keys"]["qwerty"]["en"].endswith("+Tab"))
         self.assertTrue(by_id["select"]["mouse"])
+        self.assertNotIn("webKeys", by_id["move_forward"])
+        for layout in doc["layouts"]:
+            keys = by_id["fly_ctrl"]
+            self.assertEqual(keys["keys"][layout["id"]], {"en": "Ctrl", "fr": "Ctrl", "de": "Strg", "ja": "Ctrl"})
+            self.assertEqual(keys["webKeys"][layout["id"]], dict.fromkeys(export_help.LANGS, "X"))
+
+    def test_a_conditional_binding_requires_two_known_keys(self):
+        self.change(export_help.KEYS_RS, "{ KeyCode::KeyX } else", "{ KeyCode::UnknownKey } else")
+        self.fails("no name for the default key UnknownKey")
+
+    def test_a_different_conditional_stops_the_export(self):
+        self.change(export_help.KEYS_RS, 'k(if cfg!(target_arch = "wasm32")', 'k(if cfg!(target_os = "linux")')
+        self.fails("default binding not understood")
 
     def test_a_table_line_of_another_shape_stops_it(self):
         self.change(export_help.KEYS_RS, "k(KeyCode::KeyW), true;", "k(KeyCode::KeyW), k(KeyCode::KeyZ), true;")

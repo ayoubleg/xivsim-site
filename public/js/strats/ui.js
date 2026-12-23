@@ -2,6 +2,9 @@
 // official ones of the game sheets, see the strats pages' game_names).
 export const UI = {
   en: {
+    'sv.clear': 'Review EU clear', 'sv.wipe': 'Review EU wipe',
+    'sv.center': 'Arena centre up close',
+    'sv.pair': 'Matching symbols',
     'sv.title': 'Strats', 'sv.fight': 'Fight', 'sv.strat': 'Strat', 'sv.phase': 'Phase', 'sv.role': 'My role', 'sv.all': 'All', 'sv.mechs': 'Mechanics of the phase',
     'sv.what': 'What to do', 'sv.why': 'Why', 'sv.mine': 'Your task', 'sv.everyone': 'Who does what', 'sv.zones': 'On the floor', 'sv.debuffs': 'Debuffs and markers',
     'sv.arena': 'Top-down view of the arena, north up', 'sv.practice': 'Practise in the sim', 'sv.source': 'Source: {src}', 'sv.draws': 'Draws of this run (phase 1)',
@@ -13,6 +16,9 @@ export const UI = {
     'sv.north': 'New relative north', 'sv.north.short': 'New N', 'sv.zoom': 'Zoom on marker {mark}', 'sv.limitcut': 'Limit Cut',
   },
   fr: {
+    'sv.clear': 'Revoir le clear EU', 'sv.wipe': 'Revoir le wipe EU',
+    'sv.center': 'Zoom sur le centre de l’arène',
+    'sv.pair': 'Paires de symboles',
     'sv.title': 'Strats', 'sv.fight': 'Combat', 'sv.strat': 'Strat', 'sv.phase': 'Phase', 'sv.role': 'Mon rôle', 'sv.all': 'Tous', 'sv.mechs': 'Mécaniques de la phase',
     'sv.what': 'Quoi faire', 'sv.why': 'Pourquoi', 'sv.mine': 'Ta tâche', 'sv.everyone': 'Qui fait quoi', 'sv.zones': 'Au sol', 'sv.debuffs': 'Debuffs et marqueurs',
     'sv.arena': 'Vue de dessus de l’arène, nord en haut', 'sv.practice': 'S’entraîner dans le sim', 'sv.source': 'Source : {src}', 'sv.draws': 'Tirages de ce run (phase 1)',
@@ -24,6 +30,9 @@ export const UI = {
     'sv.north': 'Nouveau nord relatif', 'sv.north.short': 'Nouveau N', 'sv.zoom': 'Zoom sur le repère {mark}', 'sv.limitcut': 'Dépassement de limites',
   },
   de: {
+    'sv.clear': 'EU-Clear ansehen', 'sv.wipe': 'EU-Wipe ansehen',
+    'sv.center': 'Vergrößerte Arenamitte',
+    'sv.pair': 'Symbolpaare',
     'sv.title': 'Strats', 'sv.fight': 'Kampf', 'sv.strat': 'Strat', 'sv.phase': 'Phase', 'sv.role': 'Meine Rolle', 'sv.all': 'Alle', 'sv.mechs': 'Mechaniken der Phase',
     'sv.what': 'Was zu tun ist', 'sv.why': 'Warum', 'sv.mine': 'Deine Aufgabe', 'sv.everyone': 'Wer macht was', 'sv.zones': 'Am Boden', 'sv.debuffs': 'Statuseffekte und Marker',
     'sv.arena': 'Draufsicht der Arena, Norden oben', 'sv.practice': 'Im Sim üben', 'sv.source': 'Quelle: {src}', 'sv.draws': 'Auslosungen dieses Laufs (Phase 1)',
@@ -35,6 +44,9 @@ export const UI = {
     'sv.north': 'Neuer relativer Norden', 'sv.north.short': 'Neu N', 'sv.zoom': 'Zoom auf Marker {mark}', 'sv.limitcut': 'Grenzwertüberschreitung',
   },
   ja: {
+    'sv.clear': 'EUのクリア例', 'sv.wipe': 'EUの全滅例',
+    'sv.center': 'フィールド中央を拡大',
+    'sv.pair': '同じ記号のペア',
     'sv.title': 'ストラテジー', 'sv.fight': '戦闘', 'sv.strat': 'ストラテジー', 'sv.phase': 'フェーズ', 'sv.role': '自分の役割', 'sv.all': 'すべて', 'sv.mechs': 'フェーズのギミック',
     'sv.what': '何をするか', 'sv.why': '理由', 'sv.mine': 'あなたの担当', 'sv.everyone': '誰が何をするか', 'sv.zones': '床の範囲', 'sv.debuffs': 'デバフとマーカー',
     'sv.arena': 'アリーナの上面図、北が上', 'sv.practice': 'シミュレーターで練習', 'sv.source': '出典：{src}', 'sv.draws': 'この実行の抽選（フェーズ1）',

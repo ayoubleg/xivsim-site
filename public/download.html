@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>xivsim - download</title>
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/theme-ffxiv.css">
   <style>
+    #plugins[hidden] { display: none; }
     main .stack { grid-template-columns: minmax(0, 1fr); gap: 22px; }
     main .stack > * { min-width: 0; }
     .panel h2 { margin-top: 0; }
@@ -41,6 +44,19 @@
     .card .pk.sub { padding-top: 10px; border-top: 1px solid var(--line); }
     .card .pk.quiet a { font-size: 14px; }
     .cards + .note { margin-top: 18px; }
+    .history-link { display: inline-block; margin: 14px 0 0; font-size: 15px; }
+    #changelog { scroll-margin-top: 5rem; }
+    #history details + details { border-top: 1px solid var(--line); }
+    #history summary { cursor: pointer; color: var(--accent-text); padding: 12px 0; font-size: 18px; font-weight: 600; }
+    #history dl { display: grid; grid-template-columns: minmax(9em, auto) minmax(0, 1fr); gap: 12px 20px; margin: 4px 0 20px; }
+    #history dt { font-weight: 600; }
+    #history small { display: block; color: var(--muted); font-weight: 400; }
+    #history dd { margin: 0; max-width: 76ch; overflow-wrap: anywhere; }
+    @media (max-width: 620px) {
+      #history dl { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      #history dt:not(:first-child) { margin-top: 10px; }
+      #history small { display: inline; margin-left: 8px; }
+    }
     #extractors + p { margin-top: 18px; }
     @media (max-width: 520px) { .get .big { width: 100%; text-align: center; padding-inline: 16px; } .others { gap: 8px; } }
   </style>
@@ -56,17 +72,30 @@
       <section class="panel" aria-labelledby="h-prog">
         <h2 id="h-prog" data-i18n="dl.program"></h2>
         <div id="programs"></div>
+        <a class="history-link" href="#changelog" data-i18n="dl.history"></a>
       </section>
       <section class="panel" aria-labelledby="h-packs">
         <h2 id="h-packs" data-i18n="dl.packs"></h2>
         <div class="cards" id="packs"></div>
         <p class="note warn" id="private-note" hidden data-i18n="dl.private"></p>
       </section>
+      <section class="panel" id="plugins" aria-labelledby="h-plugins" hidden>
+        <h2 id="h-plugins" data-i18n="dl.plugins"></h2>
+        <article class="card">
+          <h3>Lemegeton · DSR / TEA</h3>
+          <div id="plugin-downloads"></div>
+          <p data-i18n="dl.plugin.help"></p>
+        </article>
+      </section>
+      <section class="panel" id="changelog" aria-labelledby="h-history">
+        <h2 id="h-history" data-i18n="dl.history"></h2>
+        <div id="history" aria-live="polite"></div>
+      </section>
       <section class="panel" id="public" aria-labelledby="h-extract">
         <h2 id="h-extract" data-i18n="dl.extract"></h2>
         <p class="intro" data-i18n="dl.extract.intro"></p>
         <div id="extractors"></div>
-        <p class="small muted"><a href="/docs.html#extract" data-i18n="dl.help.extract"></a> · <a href="/docs.html#first" data-i18n="dl.help.install"></a> · <a href="/docs.html#unix" data-i18n="dl.help.unix"></a></p>
+        <p class="small muted"><a href="/docs.html#extract" data-i18n="dl.help.extract"></a> · <a href="/docs.html#install" data-i18n="dl.help.install"></a> · <a href="/docs.html#unix" data-i18n="dl.help.unix"></a></p>
       </section>
     </div>
   </main>
@@ -74,77 +103,105 @@
     import { addTexts, applyTexts, t, header, site, fights, esc, fmtSize, lang, showError } from '/js/common.js';
     addTexts({
       en: {
+        'dl.github': 'View releases on GitHub',
+        'dl.github.lead': 'The simulator includes the combat packs. Use your installed game for textures and audio. Available builds are listed on GitHub.',
+        'dl.plugins': 'Plugins (optional)',
+        'dl.plugin': 'Download Lemegeton', 'dl.plugin.help': 'Use the module for your OS and simulator build. Place it next to the executable or in its plugins folder and restart. Choose Lemegeton from F5 or click its icon. Only install native plugins you trust.',
         'dl.title': 'Download', 'dl.pagetitle': 'xivsim - download',
-        'dl.lead': 'The simulator first, then the pack of the fight you want to practice. Nothing to install.',
-        'dl.program': 'Simulator', 'dl.packs': 'Fight packs',
+        'dl.history': 'Release notes', 'dl.nohistory': 'Release notes are temporarily unavailable.',
+        'dl.audio': 'Audio', 'dl.characters': 'Characters',
+        'dl.lead': 'The simulator first. The combat packs are built into it: the packs below are optional. Nothing to install.',
+        'dl.program': 'Simulator', 'dl.packs': 'Packs (optional)',
         'dl.sim.get': 'Download xivsim', 'dl.other': 'Other system', 'dl.arch': 'Processor', 'dl.notbuilt': 'Coming soon',
         'dl.os.windows': 'Windows', 'dl.os.macos': 'macOS', 'dl.os.linux': 'Linux',
         'dl.arch.x64': '64-bit', 'dl.arch.arm': 'Apple Silicon', 'dl.arch.intel': 'Intel',
-        'dl.pack.full': 'Full pack', 'dl.pack.full.d': 'Everything you need to play this fight.',
-        'dl.pack.audio': 'Sound and music', 'dl.pack.audio.d': 'Optional: adds the sounds and music of the fight.',
-        'dl.pack.public': 'Pack without game files', 'dl.pack.public.d': 'Light version: complete it with your own game files using the extractor.',
+        'dl.pack.full': 'Portable pack: textures', 'dl.pack.full.d': 'Complete, with the game files inside: plays without the game installed.',
+        'dl.pack.audio': 'Portable pack: sound (optional)', 'dl.pack.audio.d': 'Adds the sounds and music of the fight to the portable pack.',
+        'dl.pack.public': 'Combat pack: update (needs the installed game)', 'dl.pack.public.d': 'Already built into the simulator: download it only to get a newer version. It reads the textures from your installed game (the "game" folder, the one that contains "sqpack").',
+        'dl.pack.chara': 'Chara v8: optional portable pack', 'dl.pack.chara.d': 'The character files of the 8.0 benchmark, for a machine that does not have them.', 'dl.pack.chara.h': 'Character creation',
         'dl.none': 'No file is served. Check site/site.toml.',
         'dl.private': 'The full packs contain game files. They are for this private site only: do not share or publish them.',
-        'dl.extract': 'Resource extractor', 'dl.extract.intro': 'Completes a pack without game files from your own game installation. It only reads your game folder.',
+        'dl.extract': 'Resource extractor (optional)', 'dl.extract.intro': 'Optional. The simulator reads your installed game directly; you only need the extractor to build a portable pack yourself from your own game installation. It only reads your game folder.',
         'dl.extract.get': 'Download the extractor', 'dl.extract.cli': 'Command-line version',
         'dl.help.install': 'How to install and start the simulator',
-        'dl.help.extract': 'Complete a public pack with the extractor',
+        'dl.help.extract': 'Build a portable pack with the extractor (optional)',
         'dl.help.unix': 'macOS and Linux',
       },
       fr: {
+        'dl.github': 'Voir les versions sur GitHub',
+        'dl.github.lead': 'Les combats sont inclus dans le simulateur. Les textures et le son proviennent de ton installation du jeu. Les versions disponibles sont sur GitHub.',
+        'dl.plugins': 'Plugins (optionnels)',
+        'dl.plugin': 'Télécharger Lemegeton', 'dl.plugin.help': 'Prends le module prévu pour ton système et ta version du simulateur. Place-le à côté de l’exécutable ou dans son dossier plugins et redémarre. Ouvre Lemegeton depuis F5 ou son icône. Installe uniquement des plugins natifs de confiance.',
         'dl.title': 'Télécharger', 'dl.pagetitle': 'xivsim - téléchargement',
-        'dl.lead': 'Le simulateur d\'abord, puis le pack du combat que tu veux travailler. Rien à installer.',
-        'dl.program': 'Simulateur', 'dl.packs': 'Packs de combat',
+        'dl.history': 'Historique des versions', 'dl.nohistory': 'L’historique est temporairement indisponible.',
+        'dl.audio': 'Audio', 'dl.characters': 'Personnages',
+        'dl.lead': 'Le simulateur d\'abord. Les packs de combat sont intégrés : les packs ci-dessous sont optionnels. Rien à installer.',
+        'dl.program': 'Simulateur', 'dl.packs': 'Packs (optionnels)',
         'dl.sim.get': 'Télécharger xivsim', 'dl.other': 'Autre système', 'dl.arch': 'Processeur', 'dl.notbuilt': 'À venir',
         'dl.os.windows': 'Windows', 'dl.os.macos': 'macOS', 'dl.os.linux': 'Linux',
         'dl.arch.x64': '64 bits', 'dl.arch.arm': 'Apple Silicon', 'dl.arch.intel': 'Intel',
-        'dl.pack.full': 'Pack complet', 'dl.pack.full.d': 'Tout ce qu\'il faut pour jouer ce combat.',
-        'dl.pack.audio': 'Son et musiques', 'dl.pack.audio.d': 'Optionnel : ajoute les sons et les musiques du combat.',
-        'dl.pack.public': 'Pack sans fichiers du jeu', 'dl.pack.public.d': 'Version légère : à compléter avec tes propres fichiers du jeu grâce à l\'extracteur.',
+        'dl.pack.full': 'Pack portable : textures', 'dl.pack.full.d': 'Complet, avec les fichiers du jeu dedans : fonctionne sans le jeu installé.',
+        'dl.pack.audio': 'Pack portable : son (optionnel)', 'dl.pack.audio.d': 'Ajoute les sons et les musiques du combat au pack portable.',
+        'dl.pack.public': 'Pack combat : mise à jour (demande le jeu installé)', 'dl.pack.public.d': 'Déjà intégré au simulateur : ne le télécharge que pour avoir une version plus récente. Il lit les textures dans ton jeu installé (le dossier « game », celui qui contient « sqpack »).',
+        'dl.pack.chara': 'Chara v8 : pack portable optionnel', 'dl.pack.chara.d': 'Les fichiers de personnage du benchmark 8.0, pour une machine qui ne les a pas.', 'dl.pack.chara.h': 'Création de personnage',
         'dl.none': 'Aucun fichier n\'est servi. Vérifie site/site.toml.',
         'dl.private': 'Les packs complets contiennent des fichiers du jeu. Ils sont réservés à ce site privé : ne les partage pas, ne les publie pas.',
-        'dl.extract': 'Extracteur de ressources', 'dl.extract.intro': 'Complète un pack sans fichiers du jeu à partir de ta propre installation du jeu. Il ne fait que lire le dossier du jeu.',
+        'dl.extract': 'Extracteur de ressources (optionnel)', 'dl.extract.intro': 'Optionnel. Le simulateur lit directement ton jeu installé ; l\'extracteur ne sert qu\'à fabriquer toi-même un pack portable à partir de ta propre installation du jeu. Il ne fait que lire le dossier du jeu.',
         'dl.extract.get': 'Télécharger l\'extracteur', 'dl.extract.cli': 'Version ligne de commande',
         'dl.help.install': 'Comment installer et lancer le simulateur',
-        'dl.help.extract': 'Compléter un pack public avec l\'extracteur',
+        'dl.help.extract': 'Fabriquer un pack portable avec l\'extracteur (optionnel)',
         'dl.help.unix': 'macOS et Linux',
       },
     });
     addTexts({
       de: {
+        'dl.github': 'Versionen auf GitHub ansehen',
+        'dl.github.lead': 'Die Kampfpakete sind im Simulator enthalten. Texturen und Ton kommen aus deiner Spielinstallation. Verfügbare Versionen findest du auf GitHub.',
+        'dl.plugins': 'Plugins (optional)',
+        'dl.plugin': 'Lemegeton herunterladen', 'dl.plugin.help': 'Wähle das Modul für dein System und deine Simulatorversion. Lege es neben das Programm oder in den Ordner plugins und starte neu. Öffne Lemegeton über F5 oder sein Symbol. Installiere nur vertrauenswürdige native Plugins.',
         'dl.title': 'Herunterladen', 'dl.pagetitle': 'xivsim - Download',
-        'dl.lead': 'Zuerst der Simulator, dann das Pack des Kampfes, den du üben willst. Nichts zu installieren.',
-        'dl.program': 'Simulator', 'dl.packs': 'Kampf-Packs',
+        'dl.history': 'Versionsverlauf', 'dl.nohistory': 'Der Versionsverlauf ist vorübergehend nicht verfügbar.',
+        'dl.audio': 'Audio', 'dl.characters': 'Charaktere',
+        'dl.lead': 'Zuerst der Simulator. Die Kampf-Packs sind eingebaut: die Packs unten sind optional. Nichts zu installieren.',
+        'dl.program': 'Simulator', 'dl.packs': 'Packs (optional)',
         'dl.sim.get': 'xivsim herunterladen', 'dl.other': 'Anderes System', 'dl.arch': 'Prozessor', 'dl.notbuilt': 'Folgt',
         'dl.os.windows': 'Windows', 'dl.os.macos': 'macOS', 'dl.os.linux': 'Linux',
         'dl.arch.x64': '64 Bit', 'dl.arch.arm': 'Apple Silicon', 'dl.arch.intel': 'Intel',
-        'dl.pack.full': 'Komplettes Pack', 'dl.pack.full.d': 'Alles, was du brauchst, um diesen Kampf zu spielen.',
-        'dl.pack.audio': 'Ton und Musik', 'dl.pack.audio.d': 'Optional: fügt die Geräusche und die Musik des Kampfes hinzu.',
-        'dl.pack.public': 'Pack ohne Spieldateien', 'dl.pack.public.d': 'Leichte Version: mit deinen eigenen Spieldateien und dem Extraktor vervollständigen.',
+        'dl.pack.full': 'Portables Pack: Texturen', 'dl.pack.full.d': 'Komplett, mit den Spieldateien darin: läuft ohne installiertes Spiel.',
+        'dl.pack.audio': 'Portables Pack: Ton (optional)', 'dl.pack.audio.d': 'Fügt dem portablen Pack die Geräusche und die Musik des Kampfes hinzu.',
+        'dl.pack.public': 'Kampf-Pack: Update (braucht das installierte Spiel)', 'dl.pack.public.d': 'Schon im Simulator eingebaut: lade es nur herunter, um eine neuere Version zu bekommen. Es liest die Texturen aus deinem installierten Spiel (dem Ordner „game“, der „sqpack“ enthält).',
+        'dl.pack.chara': 'Chara v8: optionales portables Pack', 'dl.pack.chara.d': 'Die Charakterdateien des 8.0-Benchmarks, für einen Rechner, der sie nicht hat.', 'dl.pack.chara.h': 'Charaktererstellung',
         'dl.none': 'Es wird keine Datei bereitgestellt. Prüfe site/site.toml.',
         'dl.private': 'Die vollständigen Packs enthalten Spieldateien. Sie sind nur für diese private Website bestimmt: Teile sie nicht und veröffentliche sie nicht.',
-        'dl.extract': 'Ressourcen-Extraktor', 'dl.extract.intro': 'Vervollständigt ein Pack ohne Spieldateien mit deiner eigenen Spielinstallation. Er liest nur den Spielordner.',
+        'dl.extract': 'Ressourcen-Extraktor (optional)', 'dl.extract.intro': 'Optional. Der Simulator liest dein installiertes Spiel direkt; den Extraktor brauchst du nur, um selbst ein portables Pack aus deiner Spielinstallation zu bauen. Er liest nur den Spielordner.',
         'dl.extract.get': 'Extraktor herunterladen', 'dl.extract.cli': 'Kommandozeilen-Version',
         'dl.help.install': 'Den Simulator installieren und starten',
-        'dl.help.extract': 'Ein öffentliches Pack mit dem Extraktor vervollständigen',
+        'dl.help.extract': 'Ein portables Pack mit dem Extraktor bauen (optional)',
         'dl.help.unix': 'macOS und Linux',
       },
       ja: {
+        'dl.github': 'GitHub でリリースを見る',
+        'dl.github.lead': '戦闘パックはシミュレーターに含まれています。テクスチャと音声にはインストール済みのゲームを使用します。配布中のバージョンは GitHub で確認できます。',
+        'dl.plugins': 'プラグイン（任意）',
+        'dl.plugin': 'Lemegetonをダウンロード', 'dl.plugin.help': 'OSとシミュレーターのバージョンに対応するモジュールを実行ファイルと同じ場所かpluginsフォルダーに入れて再起動します。F5メニューまたはアイコンで開きます。信頼できるプラグインのみを使用してください。',
         'dl.title': 'ダウンロード', 'dl.pagetitle': 'xivsim - ダウンロード',
-        'dl.lead': 'まずシミュレーター、次に練習したい戦闘のパックをダウンロードしてください。インストールは不要です。',
-        'dl.program': 'シミュレーター', 'dl.packs': '戦闘パック',
+        'dl.history': '更新履歴', 'dl.nohistory': '現在、更新履歴を表示できません。',
+        'dl.audio': '音声', 'dl.characters': 'キャラクター',
+        'dl.lead': 'まずシミュレーターをダウンロードしてください。戦闘パックは組み込み済みなので、下のパックは任意です。インストールは不要です。',
+        'dl.program': 'シミュレーター', 'dl.packs': 'パック（任意）',
         'dl.sim.get': 'xivsim をダウンロード', 'dl.other': '他のシステム', 'dl.arch': 'プロセッサ', 'dl.notbuilt': '近日公開',
         'dl.os.windows': 'Windows', 'dl.os.macos': 'macOS', 'dl.os.linux': 'Linux',
         'dl.arch.x64': '64ビット', 'dl.arch.arm': 'Apple Silicon', 'dl.arch.intel': 'Intel',
-        'dl.pack.full': '完全パック', 'dl.pack.full.d': 'この戦闘を遊ぶために必要なものがすべて入っています。',
-        'dl.pack.audio': '効果音と音楽', 'dl.pack.audio.d': '任意：戦闘の効果音と音楽を追加します。',
-        'dl.pack.public': 'ゲームのファイルなしのパック', 'dl.pack.public.d': '軽量版：抽出ツールで、お手持ちのゲームのファイルを使って補完します。',
+        'dl.pack.full': 'ポータブルパック：テクスチャ', 'dl.pack.full.d': 'ゲームのファイルを含む完全版です。ゲームをインストールしていなくても動作します。',
+        'dl.pack.audio': 'ポータブルパック：サウンド（任意）', 'dl.pack.audio.d': 'ポータブルパックに戦闘の効果音と音楽を追加します。',
+        'dl.pack.public': '戦闘パック：アップデート（インストール済みのゲームが必要）', 'dl.pack.public.d': 'シミュレーターに組み込み済みです。より新しい版が必要なときだけダウンロードしてください。テクスチャはインストール済みのゲーム（「sqpack」を含む「game」フォルダー）から読み込みます。',
+        'dl.pack.chara': 'Chara v8：任意のポータブルパック', 'dl.pack.chara.d': '8.0ベンチマークのキャラクターファイルです。持っていない環境向けです。', 'dl.pack.chara.h': 'キャラクター作成',
         'dl.none': '配信されているファイルがありません。site/site.toml を確認してください。',
         'dl.private': '完全パックにはゲームのファイルが含まれます。このプライベートサイト専用です。共有したり公開したりしないでください。',
-        'dl.extract': 'リソース抽出ツール', 'dl.extract.intro': 'お手持ちのゲームのインストールから、ゲームのファイルなしのパックを補完します。ゲームのフォルダを読み取るだけです。',
+        'dl.extract': 'リソース抽出ツール（任意）', 'dl.extract.intro': '任意です。シミュレーターはインストール済みのゲームを直接読み込みます。抽出ツールは、お手持ちのゲームのインストールから自分でポータブルパックを作りたいときだけ必要です。ゲームのフォルダを読み取るだけです。',
         'dl.extract.get': '抽出ツールをダウンロード', 'dl.extract.cli': 'コマンドライン版',
         'dl.help.install': 'シミュレーターのインストールと起動',
-        'dl.help.extract': '抽出ツールで公開版パックを補完する',
+        'dl.help.extract': '抽出ツールでポータブルパックを作る（任意）',
         'dl.help.unix': 'macOS と Linux',
       },
     });
@@ -217,29 +274,69 @@
       draw();
     }
 
+    // Notes are independent of authenticated downloads. A failed request must not hide the files.
+    async function showHistory() {
+      const labels = { simulator: t('dl.program'), dsr: 'DSR', tea: 'TEA', chara: t('dl.characters'),
+        'dsr-audio': 'DSR · ' + t('dl.audio'), 'tea-audio': 'TEA · ' + t('dl.audio') };
+      try {
+        const response = await fetch('/api/check-update?lang=' + encodeURIComponent(lang()), { credentials: 'omit' });
+        if (!response.ok) throw Error();
+        const { changes } = await response.json();
+        if (!changes.length) throw Error();
+        $('history').innerHTML = changes.map(({ version, notes }, i) =>
+          `<details${i === 0 ? ' open' : ''}><summary>v${esc(version)}</summary><dl>` +
+          notes.map(n => `<dt>${esc(labels[n.id])}${n.id === 'simulator' ? '' : '<small>v' + esc(n.version) + '</small>'}</dt><dd>${esc(n.text)}</dd>`).join('') +
+          '</dl></details>').join('');
+      } catch {
+        $('history').textContent = t('dl.nohistory');
+      }
+    }
+    showHistory();
+
     const meta = (f) => `${f.version ? 'v' + f.version + ' · ' : ''}${fmtSize(f.size)}`;
-    try {
+    async function showDownloads() {
       const [info, list] = await Promise.all([site(), fights().catch(() => [])]);
+      if (info.profile === 'public') {
+        document.querySelector('[data-i18n="dl.lead"]').textContent = t('dl.github.lead');
+        for (const [id, key] of [['programs', 'sim'], ['packs', 'packs'], ['extractors', 'extract']]) {
+          const link = document.createElement('a');
+          link.href = info.releases[key];
+          link.className = id === 'programs' ? 'button primary big' : 'button';
+          link.textContent = t('dl.github');
+          $(id).replaceChildren(link);
+        }
+        $('packs').classList.remove('cards');
+        $('public').hidden = false;
+        return;
+      }
       const fightName = (id) => { const names = list.find((f) => f.id === id)?.names; return names?.[lang()] || names?.en || (id || '').toUpperCase(); };
-      const sim = info.programs.filter((p) => p.role !== 'extract').map(entry), ext = info.programs.filter((p) => p.role === 'extract').map(entry);
+      const sim = info.programs.filter((p) => !p.role || p.role === 'sim').map(entry), ext = info.programs.filter((p) => p.role === 'extract').map(entry);
+      const modules = info.programs.filter(p => p.role === 'plugin' && p.name.startsWith('lemegeton.xivplugin.')).map(entry);
+      if (modules.length) {
+        $('plugins').hidden = false;
+        block($('plugin-downloads'), modules, t('dl.plugin'), '');
+      }
       block($('programs'), sim, t('dl.sim.get'), '');
       block($('extractors'), ext, t('dl.extract.get'), t('dl.extract.cli'));
-      // one card per fight: the full pack is the big button, the sound is optional, the pack without game files stays quiet
+      // one card per fight. The combat pack (without game files) is built into the simulator: it is offered as an update, the
+      // big button. The portable pack (textures inside) and its sound are optional. The character files (`chara_*`) have a card of their own.
       const fightIds = [...new Set(info.packs.map((p) => p.fight))];
       $('packs').innerHTML = fightIds.length
         ? fightIds.map((id) => {
           const of = info.packs.filter((p) => p.fight === id);
           const full = of.find((p) => !p.public && !p.audio), audio = of.find((p) => p.audio), pub = of.find((p) => p.public);
-          const first = full || pub;
           const BTN = { main: 'button primary', sub: 'button', 'sub quiet': '' };
           const part = (f, key, cls) => `<div class="pk ${cls}">${dlLink(f, BTN[cls], t(key))}<p>${esc(t(key + '.d'))}</p><p class="meta">${esc(meta(f))}</p></div>`;
-          return `<article class="card"><h3>${esc(fightName(id))}</h3>${first ? part(first, first === full ? 'dl.pack.full' : 'dl.pack.public', 'main') : ''}` +
-            `${audio ? part(audio, 'dl.pack.audio', 'sub') : ''}${full && pub ? part(pub, 'dl.pack.public', 'sub quiet') : ''}</article>`;
+          if (id.startsWith('chara_')) return `<article class="card"><h3>${esc(t('dl.pack.chara.h'))}</h3>${full ? part(full, 'dl.pack.chara', 'sub') : ''}</article>`;
+          const first = pub || full;
+          return `<article class="card"><h3>${esc(fightName(id))}</h3>${pub ? part(pub, 'dl.pack.public', 'main') : ''}` +
+            `${full ? part(full, 'dl.pack.full', pub ? 'sub' : 'main') : ''}${audio ? part(audio, 'dl.pack.audio', first ? 'sub' : 'main') : ''}</article>`;
         }).join('')
         : `<p class="muted">${esc(t('dl.none'))}</p>`;
       $('private-note').hidden = !info.packs.some((p) => !p.public);
       $('public').hidden = !info.packs.some((p) => p.public) || !ext.length;
-    } catch (e) { showError($('problem'), e); }
+    }
+    showDownloads().catch(e => showError($('problem'), e));
   </script>
 </body>
 </html>
