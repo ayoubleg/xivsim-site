@@ -266,7 +266,7 @@ function draw() {
   const gap = (r) => { const b = spots.get(r.id); return b && r.at && judged(r.id) ? Math.hypot(r.at[0] - b.at[0], r.at[1] - b.at[1]) : null; };
   /** Bots and players, their sizes times `k` (the zoom draws them smaller). */
   const people = (k) => {
-    const labels = dsr ? jobLabels(mapRows, phase.arena) : null;
+    const botNames = [];
     let out = '', names = '';
     if (sel.bots && !s.showLock && !compare) {
       // Only group TEA hints after Gavel. Logged positions, selections and
@@ -274,6 +274,7 @@ function draw() {
       const hints = !dsr && v.phase >= 3 ? groupBotSpots(spots.values())
         : [...spots.values()].map((b) => ({ members: [b], at: b.at }));
       for (const { members, at: [x, y] } of hints) {
+        if (!dsr) botNames.push([x, y + 2.2 * k]);
         const ids = members.map((b) => b.player);
         const focus = ids.includes(sel.player);
         const opacity = sel.player === null || focus ? 0.95 : 0.15;
@@ -290,6 +291,7 @@ function draw() {
           + (dsr ? '' : `<text x="${x}" y="${y + 2.5 * k}" text-anchor="middle" font-size="${k}" fill="${col}">bot ${esc(label)}</text>`) + '</g>';
       }
     }
+    const labels = jobLabels(mapRows, phase.arena, k, botNames);
     // Draw the selected player last so they are visible even in a tight stack.
     const order = dsr && sel.player != null ? [...mapRows].sort((a, b) => (a.id === sel.player) - (b.id === sel.player)) : mapRows;
     for (const r of order) {
@@ -306,11 +308,11 @@ function draw() {
       }
       const pick = dsr ? ` data-actor="${r.id}"` : '';
       out += `<circle${pick} cx="${r.at[0]}" cy="${r.at[1]}" r="${1.15 * k}" fill="${r.est ? 'var(--panel)' : col}" stroke="${r.bad ? '#ff4d4d' : col}" stroke-width="${(r.bad ? 0.45 : 0.25) * k}"/>`;
-      const label = dsr ? labels.get(r.id) : [r.at[0], r.at[1] - 2.2 * k];
+      const label = labels.get(r.id);
       if (label) {
         const [x, y] = label;
-        if (dsr && Math.hypot(x - r.at[0], y - r.at[1]) > 2.5) {
-          out += `<line x1="${r.at[0]}" y1="${r.at[1]}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="0.13" pointer-events="none"/>`;
+        if (Math.hypot(x - r.at[0], y - r.at[1]) > 2.5 * k) {
+          out += `<line x1="${r.at[0]}" y1="${r.at[1]}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="${0.13 * k}" pointer-events="none"/>`;
         }
         names += `<g${pick} opacity="${op}"><title>${esc(playerName(r.id))}</title><text x="${x}" y="${y + 0.5 * k}" text-anchor="middle" font-size="${1.45 * k}" fill="var(--text)" stroke="var(--panel)" stroke-width="${0.35 * k}" paint-order="stroke">${job(r.id)}</text></g>`;
       }

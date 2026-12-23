@@ -24,28 +24,28 @@ export function lang() {
 const COMMON = {
   en: {
     'nav.play': 'Play', 'nav.strats': 'Strats', 'nav.analyze': 'Log analysis', 'nav.download': 'Download', 'nav.docs': 'Help',
-    'nav.login': 'Log in', 'nav.logout': 'Log out', 'nav.private': 'Private build', 'nav.public': 'Public build', 'nav.theme': 'Site theme', 'nav.lang': 'Language',
+    'nav.login': 'Log in', 'nav.logout': 'Log out', 'nav.loggedin': 'Logged in', 'nav.theme': 'Site theme', 'nav.lang': 'Language',
     'role.t1': 'MT', 'role.t2': 'OT', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'M1', 'role.m2': 'M2', 'role.r1': 'R1', 'role.r2': 'R2',
     'common.loading': 'Loading…', 'common.error': 'Something went wrong: ', 'common.nodata': 'The site data is missing. Run python -I site/build.py, then reload.',
     'unit.mb': 'MB', 'unit.kb': 'kB',
   },
   fr: {
     'nav.play': 'Jouer', 'nav.strats': 'Strats', 'nav.analyze': 'Analyse de log', 'nav.download': 'Télécharger', 'nav.docs': 'Aide',
-    'nav.login': 'Connexion', 'nav.logout': 'Déconnexion', 'nav.private': 'Version privée', 'nav.public': 'Version publique', 'nav.theme': 'Thème du site', 'nav.lang': 'Langue',
+    'nav.login': 'Connexion', 'nav.logout': 'Déconnexion', 'nav.loggedin': 'Connecté', 'nav.theme': 'Thème du site', 'nav.lang': 'Langue',
     'role.t1': 'MT', 'role.t2': 'OT', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'M1', 'role.m2': 'M2', 'role.r1': 'R1', 'role.r2': 'R2',
     'common.loading': 'Chargement…', 'common.error': 'Un problème est survenu : ', 'common.nodata': 'Les données du site manquent. Lance python -I site/build.py, puis recharge.',
     'unit.mb': 'Mo', 'unit.kb': 'ko',
   },
   de: {
     'nav.play': 'Spielen', 'nav.strats': 'Strategien', 'nav.analyze': 'Loganalyse', 'nav.download': 'Herunterladen', 'nav.docs': 'Hilfe',
-    'nav.login': 'Anmelden', 'nav.logout': 'Abmelden', 'nav.private': 'Private Version', 'nav.public': 'Öffentliche Version', 'nav.theme': 'Design der Website', 'nav.lang': 'Sprache',
+    'nav.login': 'Anmelden', 'nav.logout': 'Abmelden', 'nav.loggedin': 'Angemeldet', 'nav.theme': 'Design der Website', 'nav.lang': 'Sprache',
     'role.t1': 'MT', 'role.t2': 'OT', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'M1', 'role.m2': 'M2', 'role.r1': 'R1', 'role.r2': 'R2',
     'common.loading': 'Wird geladen…', 'common.error': 'Etwas ist schiefgelaufen: ', 'common.nodata': 'Die Daten der Website fehlen. Führe python -I site/build.py aus und lade die Seite neu.',
     'unit.mb': 'MB', 'unit.kb': 'kB',
   },
   ja: {
     'nav.play': 'プレイ', 'nav.strats': '攻略', 'nav.analyze': 'ログ分析', 'nav.download': 'ダウンロード', 'nav.docs': 'ヘルプ',
-    'nav.login': 'ログイン', 'nav.logout': 'ログアウト', 'nav.private': 'プライベート版', 'nav.public': '公開版', 'nav.theme': 'サイトのテーマ', 'nav.lang': '言語',
+    'nav.login': 'ログイン', 'nav.logout': 'ログアウト', 'nav.loggedin': 'ログイン中', 'nav.theme': 'サイトのテーマ', 'nav.lang': '言語',
     'role.t1': 'MT', 'role.t2': 'ST', 'role.h1': 'H1', 'role.h2': 'H2', 'role.m1': 'D1', 'role.m2': 'D2', 'role.r1': 'D3', 'role.r2': 'D4',
     'common.loading': '読み込み中…', 'common.error': 'エラーが発生しました: ', 'common.nodata': 'サイトのデータがありません。python -I site/build.py を実行してから、再読み込みしてください。',
     'unit.mb': 'MB', 'unit.kb': 'kB',
@@ -158,7 +158,9 @@ export async function header(page) {
   try {
     const info = await site();
     el.dataset.profile = info.profile;
-    el.querySelector('#profile-badge').textContent = t(info.profile === 'private' ? 'nav.private' : 'nav.public');
+    const badge = el.querySelector('#profile-badge');
+    badge.hidden = info.profile !== 'private';
+    badge.textContent = t('nav.loggedin');
     el.querySelector('#login-link').hidden = info.profile !== 'public' || !info.login;
     el.querySelector('#logout-form').hidden = info.profile !== 'private';
     // Login and logout can change the download catalog while a page is in the back-forward cache.

@@ -581,17 +581,17 @@ function renderArena(f) {
   svg.setAttribute('viewBox', arenaViewBox(phase?.arena));
   let s = waymarkSvg(fightData, phase, fightData.reference?.strat);
   const party = f?.party || [];
-  const labels = fightData.id === 'dsr' && jobLabels(party.map((m) => ({ id: m.player, at: m.at })), phase.arena);
+  const labels = jobLabels(party.map((m) => ({ id: m.player, at: m.at })), phase.arena);
   let names = '';
   for (const m of party) {
     const p = player(m.player);
     const hot = f && concerns(f, m.player);
     const kind = ROLE_KIND[p?.role] || 'dps';
     s += `<circle cx="${m.at[0]}" cy="${m.at[1]}" r="${hot ? 1.5 : 1.1}" fill="var(--${kind})" opacity="${hot ? 1 : 0.6}" stroke="${hot ? 'var(--text)' : 'none'}" stroke-width="0.3"/>`;
-    const label = labels ? labels.get(m.player) : [m.at[0], m.at[1] - 2.3];
+    const label = labels.get(m.player);
     if (!label) continue;
     const [x, y] = label;
-    if (labels && Math.hypot(x - m.at[0], y - m.at[1]) > 2.5) {
+    if (Math.hypot(x - m.at[0], y - m.at[1]) > 2.5) {
       s += `<line x1="${m.at[0]}" y1="${m.at[1]}" x2="${x}" y2="${y}" stroke="var(--${kind})" stroke-width="0.15"/>`;
     }
     names += `<text x="${x}" y="${y + 0.5}" text-anchor="middle" font-size="1.7" fill="var(--text)" stroke="var(--panel)" stroke-width="0.4" paint-order="stroke">${esc(p?.role ? t('role.' + p.role) : '')}</text>`;

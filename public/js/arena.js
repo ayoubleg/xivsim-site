@@ -29,19 +29,20 @@ export function arenaViewBox(arena) {
 
 // Job names may move, but never move the logged points. Reserve the dots
 // and the north label, then take the nearest free space around each player.
-export function jobLabels(rows, arena) {
+/** Places for the job names, clear of the dots and of each other. `k`: scale of the drawing, `avoid`: other texts already placed. */
+export function jobLabels(rows, arena, k = 1, avoid = []) {
   const [cx, cy] = arena?.center ?? [100, 100];
   const limit = arenaExtent(arena) + 4;
   const dots = rows.filter((r) => r.at?.every(Number.isFinite));
   const labels = new Map();
-  const blocked = [[cx, cy - limit + 2.6]];
+  const blocked = [[cx, cy - limit + 2.6], ...avoid];
   const free = (x, y) => Math.abs(x - cx) < limit - 1.9 && Math.abs(y - cy) < limit - 1
-    && !dots.some(({ at }) => Math.abs(at[0] - x) < 3.05 && Math.abs(at[1] - y) < 2.15)
-    && !blocked.some(([u, v]) => Math.abs(u - x) < 3.95 && Math.abs(v - y) < 1.9);
+    && !dots.some(({ at }) => Math.abs(at[0] - x) < 3.05 * k && Math.abs(at[1] - y) < 2.15 * k)
+    && !blocked.some(([u, v]) => Math.abs(u - x) < 3.95 * k && Math.abs(v - y) < 1.9 * k);
   for (const { id, at: [x, y] } of dots) {
     // Alternate right/left starting just above the dot. Leave an off-map
     // player's label out if no nearby space remains in the view box.
-    search: for (let d = 2.25; d <= 12; d += 0.8) {
+    search: for (let d = 2.25 * k; d <= 12 * k; d += 0.8 * k) {
       for (let i = 0; i < 16; i++) {
         const a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8;
         const u = x + d * Math.sin(a), v = y - d * Math.cos(a);
