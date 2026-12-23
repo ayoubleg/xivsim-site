@@ -1,4 +1,10 @@
-# xivsim-site
+# XIVSim · Website
+
+[Live site](https://xivsim.raidslop.workers.dev/) · [Strategy viewer](https://xivsim.raidslop.workers.dev/strats.html) · [Analyzer](https://xivsim.raidslop.workers.dev/analyze.html) · [Contributing](AGENTS.md)
+
+Follow a mechanic step by step, see where each role moves and open the same exercise in the simulator.
+The analyzer lets you review a sample or a supported FF Logs pull and investigate mistakes on the timeline.
+Community additions to strategy guides, alternate solutions and improvements to the analyzer are welcome as pull requests.
 
 The website of [xivsim](https://github.com/ayoubleg/xivsim): a strategy viewer, a log analysis page (FF Logs pulls) and the
 help pages. Static pages (`public/`) plus a Python build step (`build.py`) that exports data from the packs and sources of
