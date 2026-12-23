@@ -116,13 +116,13 @@ const orbsGuide = {
       zones: chainLinks,
     },
     {
-      t: 21.8, draw: true, hide: off,
+      t: 20.2, draw: true, hide: off,
       title: T('Correction des couleurs au centre', 'Fix colours at centre', 'Farben in der Mitte tauschen', '中央で線を交換'),
       what: T('Un rouge et un bleu échangent au contact sur Estinien. Quitte le centre dès que ton lien change.',
         'Red and blue swap on contact at Estinien. Leave the centre as soon as your tether changes.',
         'Rot und Blau tauschen bei Kontakt auf Estinien. Geh direkt nach dem Tausch wieder aus der Mitte.',
         'エスティニアンの位置で赤と青が接触して交換。線が変わったらすぐ中央を離れる。'),
-      why: T('Après un échange, le lien reste verrouillé pendant trois secondes.', 'A swap locks your tether for three seconds.', 'Nach einem Tausch ist deine Verbindung drei Sekunden gesperrt.', '交換後3秒間は再交換できない。'),
+      why: T('Après un échange, le lien reste verrouillé deux secondes en entraînement et trois secondes en raid.', 'After a swap, the tether locks for two seconds in practice and three in the raid.', 'Nach dem Tausch ist die Verbindung im Training zwei Sekunden und im Raid drei Sekunden gesperrt.', '交換後、練習では2秒間、実戦では3秒間は再交換できない。'),
       who: [
         [['tanks', 'melee'], T('Une fois rouge, attends devant l’orbe jaune de ton côté.', 'Once red, wait by the yellow orb on your side.', 'Warte mit Rot vor der gelben Kugel auf deiner Seite.', '赤線になったら担当の黄玉の手前へ。')],
         [['healers', 'ranged'], T('Une fois bleu, attends devant ton orbe bleu.', 'Once blue, wait short of your blue orb.', 'Warte mit Blau vor deiner blauen Kugel.', '青線になったら担当の青玉の手前へ。')],

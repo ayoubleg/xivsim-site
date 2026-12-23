@@ -116,8 +116,10 @@ test('both prisons use one waiting point, separate cone baits and a single drop 
       assert.ok(v.stacks.some((g) => g.roles.join() === waiting.join() && dist(g.at, [89, 101]) === 0));
       for (const r of waiting) near(r, [89, 101]);
       if (bait.length) {
-        near(bait[0], [90.2, 107]);
-        near(bait[1], [87.8, 107]);
+        // The bots claim either side. Each spot still needs exactly one member of this pair.
+        const [left, right] = [...bait].sort((a, b) => raw.p(a)[0] - raw.p(b)[0]);
+        near(left, [87.8, 107]);
+        near(right, [90.2, 107]);
         assert.equal(zones(v, 'cone', 18).length, 2);
       }
       if (drop.length) {
@@ -265,13 +267,20 @@ test('Guide towers from the bot reference pass the same LPDU placement checks as
 });
 
 test('P4 eye swaps expire at removal in the log, including between two cards', () => {
-  for (const t of [19.5, 21.8, 22.02, 22.42, 26.5, 27.62, 32.5, 45.52, 50.63, 55.77, 60.9]) {
+  const swaps = fight.reference.statuses.filter(s => s.phase === 4 && s.sid === 2775 && s.t > 19.5 && s.t < 26.5);
+  assert.equal(swaps.length, 2);
+  for (const { t, tgt } of swaps) {
+    assert.ok(ctx.at(4, t - 0.02).has('fangbound').includes(tgt));
+    assert.ok(ctx.at(4, t).has('clawbound').includes(tgt));
+  }
+  for (const t of [19.5, 20.2, ...swaps.map(s => s.t), 26.5, 27.62, 32.5, 45.52, 50.63, 55.77, 60.9]) {
     const c = ctx.at(4, t), red = c.has('clawbound'), blue = c.has('fangbound');
     assert.equal(red.length, 4);
     assert.equal(blue.length, 4);
     assert.deepEqual([...red, ...blue].sort(), [...ROLES].sort());
   }
-  assert.notDeepEqual(ctx.at(4, 21.8).has('clawbound'), ctx.at(4, 26.5).has('clawbound'));
+  assert.notDeepEqual(ctx.at(4, 20.2).has('clawbound'), ctx.at(4, 26.5).has('clawbound'));
+  assert.deepEqual(ctx.at(4, 26.5).has('clawbound'), ['t1', 't2', 'm1', 'm2']);
   assert.deepEqual(cards(4, 'dives').slice(1).map((v) => v.lines.length), [2, 2, 2, 0]);
 });
 
